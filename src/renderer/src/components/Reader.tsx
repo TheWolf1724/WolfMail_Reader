@@ -111,6 +111,9 @@ export function Reader({ row, lang, fontScale, allowRemoteAlways, neverRemote, n
                   <MessageBody m={m} fontScale={fontScale} allowRemote={allowRemoteAlways || remoteOk.has(m.id)} setBlocked={setBlocked} onLink={onLink} />
                   {m.attachments.filter((a) => !a.inline || !a.cid).length > 0 && (
                     <section aria-label={t('Adjuntos')}>
+                      {m.attachments.filter((a) => !a.inline || !a.cid).length > 1 && (
+                        <div className="actions"><button className="btn" onClick={async () => { const r = await window.wolf.saveAllAttachments(m.id); if (r) onNotify(`${t('Guardados')} ${r.count} ${t('adjuntos en')} ${r.dir}`) }}><IconSave />{t('Guardar todos los adjuntos')}</button></div>
+                      )}
                       <div className="atts">
                         {m.attachments.filter((a) => !a.inline || !a.cid).map((a) => (
                           <div className="att" key={a.id}>

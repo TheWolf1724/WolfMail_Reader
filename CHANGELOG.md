@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 0.6.0 - 2026-12-01
+- Al abrir un unico fichero o carpeta (doble clic, arrastrar o Abrir archivos) se muestra directamente su primer mensaje.
+- Boton "Guardar todos los adjuntos": elige una carpeta y guarda todos sin sobrescribir nada (anade (2), (3)... si el nombre existe).
+
 ## 0.5.1 - 2026-12-01
 - Responder respeta la cabecera Reply-To (listas de correo, remitentes que piden otra direccion de respuesta).
 - Se descartan estilos con construcciones de scripting heredadas (expression, behavior).

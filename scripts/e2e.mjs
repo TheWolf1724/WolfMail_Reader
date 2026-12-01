@@ -15,7 +15,7 @@ writeFileSync(eml, [
 ].join('\r\n'))
 
 const inner = ['Message-ID: <inner@x>', 'From: Luis <luis@example.com>', 'To: ana@example.com', 'Subject: Mensaje interior', 'Date: Tue, 03 Mar 2020 10:00:00 +0000', 'Content-Type: text/plain', '', 'Texto del mensaje adjunto.', ''].join('\r\n')
-writeFileSync(join(out, 'outer.eml'), ['Message-ID: <outer@x>', 'From: Ana <ana@example.com>', 'To: luis@example.com', 'Subject: Mensaje con adjunto eml', 'Date: Tue, 03 Mar 2020 09:00:00 +0000', 'MIME-Version: 1.0', 'Content-Type: multipart/mixed; boundary=B', '', '--B', 'Content-Type: text/plain', '', 'Mira el adjunto', '--B', 'Content-Type: message/rfc822; name="interior.eml"', 'Content-Disposition: attachment; filename="interior.eml"', '', inner, '--B--', ''].join('\r\n'))
+writeFileSync(join(out, 'outer.eml'), ['Message-ID: <outer@x>', 'From: Ana <ana@example.com>', 'To: luis@example.com', 'Subject: Mensaje con adjunto eml', 'Date: Tue, 03 Mar 2020 09:00:00 +0000', 'MIME-Version: 1.0', 'Content-Type: multipart/mixed; boundary=B', '', '--B', 'Content-Type: text/plain', '', 'Mira el adjunto', '--B', 'Content-Type: message/rfc822; name="interior.eml"', 'Content-Disposition: attachment; filename="interior.eml"', '', inner, '--B', 'Content-Type: text/plain; name="nota.txt"', 'Content-Disposition: attachment; filename="nota.txt"', '', 'nota', '--B--', ''].join('\r\n'))
 const app = await launch({ env: { WOLFMAIL_NO_OPEN: join(out, 'nunca-abrir.json') } })
 const results = []
 const check = (name, ok, extra = '') => { results.push({ name, ok }); console.log(ok ? 'OK   ' : 'FALLO', name, extra) }
@@ -38,6 +38,8 @@ try {
   await app.send('Input.dispatchDragEvent', { type: 'drop', x: 400, y: 300, data: drag })
   for (let i = 0; i < 20; i++) { await app.sleep(300); if (await call(`return (await window.wolf.stats()).messages >= 1`)) break }
   check('soltar un fichero lo importa', await call(`return (await window.wolf.stats()).messages`) === 1)
+  await app.sleep(1200)
+  check('al soltar un unico fichero se muestra su mensaje', await call(`return (document.querySelector('.reader-top h2')?.textContent ?? '').includes('Prueba HTML')`))
   check('overlay desaparece al soltar', await call(`return !document.querySelector('.dropzone-overlay')`))
   await call(`return window.wolf.startImport(['${fixtures}/test.msg','${eml}','${process.cwd()}/node_modules/pst-extractor/example/testdata/enron.pst'])`)
   for (let i = 0; i < 40; i++) { await app.sleep(500); if (await call(`return (await window.wolf.stats()).messages >= 73`)) break }
@@ -52,6 +54,11 @@ try {
   check('el adjunto .eml aparece', attId !== null)
   check('abrir el adjunto .eml lo importa', await call(`return await window.wolf.openAttachment(${attId})`) === 'imported')
   for (let i = 0; i < 20; i++) { await app.sleep(300); if (await call(`return (await window.wolf.stats()).messages >= 75`)) break }
+  await call(`document.querySelector('.sidebar [role=treeitem]')?.click()`); await app.sleep(500)
+  await call(`document.querySelector('input[placeholder^="Buscar"]') && (()=>{const i=document.querySelector('input[placeholder^="Buscar"]'); const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; set.call(i,'adjunto eml'); i.dispatchEvent(new Event('input',{bubbles:true}))})()`); await app.sleep(2000)
+  await call(`document.querySelector('[role=option]')?.click()`); await app.sleep(1500)
+  check('boton guardar todos los adjuntos', await call(`return [...document.querySelectorAll('button')].some(b => b.textContent.includes('Guardar todos los adjuntos'))`))
+  await call(`const i=document.querySelector('input[placeholder^="Buscar"]'); const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; set.call(i,''); i.dispatchEvent(new Event('input',{bubbles:true}))`); await app.sleep(500)
   check('el mensaje adjunto es legible', await call(`return (await window.wolf.list({ query: 'interior' }, 0, 5)).length`) >= 1)
 
   // Teclado: foco a la lista y navegacion.

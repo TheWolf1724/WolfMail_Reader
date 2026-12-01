@@ -111,9 +111,12 @@ export function App(): JSX.Element {
   }
 
   // ---------- Importacion ----------
+  // Al abrir un unico fichero o carpeta, al terminar se muestra directamente su primer mensaje.
+  const focusPath = useRef<string | null>(null)
   const startImport = useCallback(async (paths: string[]) => {
     if (!paths.length) return
     try {
+      focusPath.current = paths.length === 1 ? paths[0] : null
       const id = await window.wolf.startImport(paths)
       setJob({ jobId: id, file: '', phase: 'leyendo', processed: 0, added: 0, duplicates: 0, failed: 0 })
     } catch (e) { notify((e as Error).message) }
@@ -133,6 +136,21 @@ export function App(): JSX.Element {
   }
 
   menuRef.current = menuAction
+
+  useEffect(() => {
+    const target = focusPath.current
+    if (!target || job?.phase !== 'terminado') return
+    focusPath.current = null
+    void (async () => {
+      const base = target.split(/[\\/]/).pop() ?? target
+      const src = (await window.wolf.listSources()).find((x) => x.path === target) ?? (await window.wolf.listSources()).find((x) => x.name === base)
+      if (!src) return
+      setScope({ sourceId: src.id })
+      setShowSide(false)
+      const first = (await window.wolf.list({ sourceId: src.id }, 0, 1))[0]
+      if (first) { setSelected(first); if (narrow) setReadMode(true) }
+    })()
+  }, [job?.phase]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const finished = job && (job.phase === 'terminado' || job.phase === 'error' || job.phase === 'cancelado')
   const running = job && !finished

@@ -62,6 +62,7 @@ export interface WolfApi {
   onMenu(cb: (action: string) => void): () => void
 
   saveAttachment(id: number): Promise<string | null>
+  saveAllAttachments(messageId: number): Promise<{ dir: string; count: number } | null>
   openAttachment(id: number): Promise<'opened' | 'imported' | 'busy' | 'blocked' | 'error'>
   openExternal(url: string): Promise<boolean>
   exportPdf(messageId: number): Promise<string | null>
@@ -85,7 +86,7 @@ export interface WolfApi {
 
 export const CHANNELS = [
   'appInfo', 'stats', 'listSources', 'listFolders', 'count', 'list', 'getMessage', 'getThread', 'markRead',
-  'removeSource', 'pickFiles', 'pickFolder', 'startImport', 'cancelJob', 'saveAttachment', 'openAttachment',
+  'removeSource', 'pickFiles', 'pickFolder', 'startImport', 'cancelJob', 'saveAttachment', 'saveAllAttachments', 'openAttachment',
   'openExternal', 'exportPdf', 'printMessage', 'replyMessage', 'openReply', 'saveSource', 'getSettings', 'setSettings', 'systemPrefersDark', 'listAccounts',
   'addPasswordAccount', 'startOAuth', 'removeAccount', 'syncAccount'
 ] as const
