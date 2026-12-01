@@ -16,7 +16,18 @@ interface Props {
 const FORBID_TAGS = ['script', 'iframe', 'frame', 'frameset', 'object', 'embed', 'form', 'input', 'button', 'select', 'textarea', 'meta', 'link', 'base', 'applet', 'audio', 'video', 'source', 'track', 'dialog']
 const REMOTE = /(?:src|srcset|background|poster|href|xlink:href)\s*=\s*["']?\s*(?:https?:)?\/\/|url\(\s*["']?\s*(?:https?:)?\/\/|@import/i
 
+// Estilos con construcciones de scripting heredadas (IE): se descartan aunque hoy no se ejecuten.
+let hooked = false
+function ensureHooks(): void {
+  if (hooked) return
+  hooked = true
+  DOMPurify.addHook('uponSanitizeAttribute', (_node, data) => {
+    if (data.attrName === 'style' && /expression\s*\(|javascript:|behavior\s*:|-moz-binding/i.test(data.attrValue)) data.keepAttr = false
+  })
+}
+
 export function sanitizeEmailHtml(html: string): string {
+  ensureHooks()
   return DOMPurify.sanitize(html, {
     FORBID_TAGS, FORBID_ATTR: ['srcdoc', 'formaction', 'ping'],
     // Valor por defecto de DOMPurify mas el esquema interno de imagenes incrustadas (cid:).

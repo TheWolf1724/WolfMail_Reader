@@ -25,12 +25,16 @@ export async function launch({ port = 9333, extraArgs = [], env = {}, exe = null
   const ws = new WebSocket(target.webSocketDebuggerUrl)
   await new Promise((r, j) => { ws.onopen = r; ws.onerror = j })
   let id = 0
+  const errors = []
   const pending = new Map()
   ws.onmessage = (m) => {
     const d = JSON.parse(m.data)
     if (d.id && pending.has(d.id)) { pending.get(d.id)(d); pending.delete(d.id) }
+    else if (d.method === 'Runtime.exceptionThrown') errors.push('excepcion: ' + (d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text))
+    else if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') errors.push('console.error: ' + d.params.args.map((a) => a.value ?? a.description ?? '').join(' '))
   }
   const send = (method, params = {}) => new Promise((res) => { const i = ++id; pending.set(i, res); ws.send(JSON.stringify({ id: i, method, params })) })
+  await send('Runtime.enable')
   const evaluate = async (expression) => {
     const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
     if (r.result?.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails.exception?.description ?? r.result.exceptionDetails))
@@ -63,5 +67,5 @@ export async function launch({ port = 9333, extraArgs = [], env = {}, exe = null
   }
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
   const close = () => { try { ws.close(); mainWs?.close() } catch { /* nada */ } proc.kill('SIGTERM') }
-  return { send, evaluate, shot, sleep, close, getLog: () => log, userData }
+  return { send, evaluate, shot, sleep, close, errors, getLog: () => log, userData }
 }

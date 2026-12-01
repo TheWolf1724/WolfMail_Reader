@@ -1,7 +1,7 @@
 {
   "name": "wolfmail",
   "productName": "WolfMail",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Lector de correo electronico para .msg, .eml, .mbox, .pst y cuentas Gmail/Outlook (solo lectura)",
   "author": "TheWolf1724",
   "license": "MIT",
@@ -14,7 +14,9 @@
     "test": "vitest run",
     "dist:linux": "npm run build && electron-builder --linux",
     "dist:win": "npm run build && electron-builder --win",
-    "dist": "npm run build && electron-builder --linux --win"
+    "dist": "npm run build && electron-builder --linux --win",
+    "test:e2e": "xvfb-run -a node scripts/e2e.mjs",
+    "test:xss": "xvfb-run -a node scripts/xss.mjs"
   },
   "devDependencies": {
     "@types/mailparser": "^3.9.0",

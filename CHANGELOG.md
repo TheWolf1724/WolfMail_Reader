@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 0.5.1 - 2026-12-01
+- Responder respeta la cabecera Reply-To (listas de correo, remitentes que piden otra direccion de respuesta).
+- Se descartan estilos con construcciones de scripting heredadas (expression, behavior).
+- Nombres reservados de Windows (CON, NUL, COM1...) ya no impiden guardar un adjunto o PDF.
+- Nuevas pruebas: bateria de HTML malicioso (`npm run test:xss`), accesibilidad basica, errores de consola y apertura de mensajes adjuntos en la prueba e2e.
+
 ## 0.5.0 - 2026-12-01
 - Adjuntos winmail.dat (TNEF) de Outlook: se sustituyen por los adjuntos reales que contienen.
 - Los mensajes adjuntos (.msg y .eml) se abren dentro de WolfMail con el boton de abrir adjunto, sin ejecutar nada.

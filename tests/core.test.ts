@@ -299,3 +299,12 @@ describe('TNEF (winmail.dat)', () => {
     expect(bad.attachments.map((a) => a.name)).toEqual(['winmail.dat'])
   })
 })
+
+describe('Reply-To', () => {
+  it('lee las direcciones de Reply-To, tambien plegadas y con nombre', async () => {
+    const { replyToAddresses } = await import('../src/core/reply')
+    expect(replyToAddresses('From: a@x.com\r\nReply-To: "Lista Ventas" <ventas@x.com>,\r\n  otra@x.com\r\nSubject: s')).toEqual([{ name: 'Lista Ventas', email: 'ventas@x.com' }, { name: '', email: 'otra@x.com' }])
+    expect(replyToAddresses('From: a@x.com\r\nSubject: sin reply-to')).toEqual([])
+    expect(replyToAddresses('Reply-To: basura sin arroba')).toEqual([])
+  })
+})
