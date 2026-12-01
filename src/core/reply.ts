@@ -1,3 +1,5 @@
+import addressparser from 'nodemailer/lib/addressparser'
+
 // Texto citado para responder y reenviar: limpio, corto y cortado en un limite natural.
 
 const NESTED_START = [
@@ -87,4 +89,20 @@ export function replyBody(opts: { mode: 'reply' | 'forward'; text: string; who: 
   const room = max - encodeURIComponent(head).length
   const limited = limitLines(content, room)
   return { body: head + limited, full: (head + content).replace(/^\n+/, ''), truncated: limited !== content }
+}
+
+/** Direcciones de la cabecera Reply-To (si existe), para responder a donde pide el remitente. */
+export function replyToAddresses(headers: string): { name: string; email: string }[] {
+  const unfolded = headers.replace(/\r?\n[ \t]+/g, ' ')
+  const m = /^reply-to:[ \t]*(.*)$/im.exec(unfolded)
+  if (!m) return []
+  const out: { name: string; email: string }[] = []
+  const flat = (list: { name?: string; address?: string; group?: unknown[] }[]): void => {
+    for (const a of list) {
+      if (Array.isArray(a.group)) flat(a.group as never)
+      else if (a.address && /^[^\s@<>]+@[^\s@<>]+$/.test(a.address)) out.push({ name: a.name ?? '', email: a.address })
+    }
+  }
+  flat(addressparser(m[1]))
+  return out
 }

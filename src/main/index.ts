@@ -10,7 +10,7 @@ import { randomUUID } from 'node:crypto'
 import MailComposer from 'nodemailer/lib/mail-composer'
 import workerPath from './worker?modulePath'
 import { Library } from '../core/library'
-import { quoteHead, replyBody } from '../core/reply'
+import { quoteHead, replyBody, replyToAddresses } from '../core/reply'
 import { PROVIDERS, refreshToken } from '../core/oauth'
 import type { ImapAccount } from '../core/imap'
 import type { ImportProgress, ListFilter, MessageFull, Settings } from '../core/types'
@@ -92,7 +92,12 @@ function present(m: MessageFull): MessageFull {
   return { ...m, html }
 }
 
-const safeName = (n: string): string => n.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/[\s.]+$/, '').slice(0, 150) || 'adjunto'
+// Nombres reservados de Windows (CON, NUL, COM1...) no se pueden crear como fichero.
+const RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i
+const safeName = (n: string): string => {
+  const c = n.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/[\s.]+$/, '').slice(0, 150) || 'adjunto'
+  return RESERVED.test(c) ? '_' + c : c
+}
 
 // ---------- Importacion y sincronizacion en proceso aparte ----------
 function ensureWorker(): UtilityProcess {
@@ -486,7 +491,8 @@ async function replyMessage(id: number, mode: 'reply' | 'all' | 'forward'): Prom
   if (mode !== 'forward') {
     const mine = own.has(m.fromEmail.toLowerCase())
     // Si el mensaje es propio (carpeta Enviados), se responde a sus destinatarios.
-    to = mine ? pick(m.to) : pick(m.fromEmail ? [{ name: m.fromName, email: m.fromEmail }] : [])
+    const rt = replyToAddresses(m.headers)
+    to = mine ? pick(m.to) : pick(rt.length ? rt : m.fromEmail ? [{ name: m.fromName, email: m.fromEmail }] : [])
     if (mode === 'all') { if (!mine) to.push(...pick(m.to)); cc = pick(m.cc) }
     if (!to.length && m.fromEmail) to = [m.fromEmail]
   }

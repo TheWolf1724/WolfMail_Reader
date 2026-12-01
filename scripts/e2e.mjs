@@ -107,6 +107,29 @@ try {
   await app.sleep(2500)
   check('diseno adaptable sin desbordamiento horizontal', await call(`return document.documentElement.scrollWidth <= innerWidth + 1`))
   await app.shot(join(out, '07-estrecho.png'))
+  // Sesion larga de interacciones: ningun error en consola.
+  const clickText = (t, sel = 'button') => call(`const b=[...document.querySelectorAll('${sel}')].find(x=>x.textContent.trim().includes(${JSON.stringify(t)})); if(!b) return false; b.click(); return true`)
+  for (const t of ['No leídos', 'No leídos', 'Con adjuntos', 'Con adjuntos', 'Conversaciones', 'Conversaciones']) { await clickText(t); await app.sleep(250) }
+  await call(`const s=document.querySelector('select'); if(s){ for(const o of [...s.options]){ s.value=o.value; s.dispatchEvent(new Event('change',{bubbles:true})) } }`); await app.sleep(500)
+  for (const q of ['de:ana', 'asunto:"prueba html"', '-ana', 'tiene:adjunto', '"', 'zzzzqqq', '']) {
+    await call(`const i=document.querySelector('input[type=search], input[placeholder^="Buscar"]'); const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; set.call(i, ${JSON.stringify(q)}); i.dispatchEvent(new Event('input',{bubbles:true}))`); await app.sleep(500)
+  }
+  await call(`document.querySelector('[aria-label="Ajustes"], button[title="Ajustes"]')?.click()`); await app.sleep(400)
+  await call(`for (const r of document.querySelectorAll('dialog[open] input[type=radio]')) { r.click() }`); await app.sleep(500)
+  await call(`const f=document.querySelector('dialog[open] input[type=range]'); if(f){ const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; set.call(f,'1.4'); f.dispatchEvent(new Event('input',{bubbles:true})) }`); await app.sleep(300)
+  await key('Escape'); await app.sleep(300)
+  await call(`window.wolf.setSettings({ theme: 'light', language: 'es', fontScale: 1, density: 'comfortable', grouped: true, loadRemoteImages: 'ask', readingPane: 'right', replyQuote: 'rich' })`); await app.sleep(300)
+  await clickText('Cuentas'); await app.sleep(400); await key('Escape'); await app.sleep(300)
+  await call(`document.querySelector('[role=listbox]')?.focus()`)
+  for (const k of ['Home', 'End', 'ArrowDown', 'ArrowUp', 'Enter', 'F6', 'F6', 'F6']) { await key(k); await app.sleep(120) }
+  const a11y = await call(`const bad=[]; for (const b of document.querySelectorAll('button:not([aria-hidden=true])')) { const n=(b.getAttribute('aria-label')||b.textContent||b.getAttribute('title')||'').trim(); if(!n) bad.push('boton sin nombre: '+b.outerHTML.slice(0,80)) }
+    for (const i of document.querySelectorAll('input,select,textarea')) { if(i.type==='hidden') continue; const has=i.getAttribute('aria-label')||i.getAttribute('aria-labelledby')||(i.id&&document.querySelector('label[for="'+i.id+'"]'))||i.closest('label'); if(!has) bad.push('control sin etiqueta: '+i.outerHTML.slice(0,80)) }
+    for (const im of document.querySelectorAll('img:not([alt])')) bad.push('img sin alt')
+    if(!document.documentElement.lang) bad.push('html sin lang'); if(!document.title) bad.push('sin titulo')
+    return JSON.stringify(bad)`)
+  check('accesibilidad basica: nombres, etiquetas, alt, lang y titulo', a11y === '[]', a11y)
+  check('sin errores en la consola tras interactuar', app.errors.length === 0, app.errors.slice(0, 3).join(' | '))
+
 } catch (e) { console.log('ERROR', e.message); results.push({ name: 'excepcion', ok: false }) }
 finally {
   const log = app.getLog().split('\n').filter((l) => !l.includes('VMware') && l.trim())
