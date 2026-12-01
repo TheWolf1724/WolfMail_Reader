@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 0.7.1 - 2026-12-01
+- OAuth: la redireccion usa http://localhost:puerto, que es la que Microsoft y Google aceptan para aplicaciones de escritorio (antes 127.0.0.1, que Microsoft puede rechazar).
+- Los dialogos de confirmacion dan el foco inicial a "Cancelar" (antes caia en el boton de cerrar).
+
 ## 0.7.0 - 2026-12-01
 - Conversaciones: ya no se unen mensajes de asunto generico entre personas sin relacion, y un mensaje que enlaza dos hilos los fusiona.
 - Los contadores de no leidos de las carpetas bajan al leer, y al abrir una conversacion se marcan leidos todos los mensajes desplegados.

@@ -16,7 +16,7 @@ export function Dialog({ title, onClose, children, footer, width }: Props): JSX.
   const t = useT()
   useEffect(() => {
     const d = ref.current
-    if (d && !d.open) d.showModal()
+    if (d && !d.open) { d.showModal(); d.querySelector<HTMLElement>('[data-autofocus]')?.focus() }
     return () => { if (d?.open) d.close() }
   }, [])
   const id = 'dlg-' + title.replace(/\W+/g, '-')
