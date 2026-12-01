@@ -273,3 +273,29 @@ describe('respuesta y reenvio', () => {
     expect(() => encodeURIComponent(r.body)).not.toThrow()
   })
 })
+
+describe('TNEF (winmail.dat)', () => {
+  const attr = (level: number, id: number, data: Buffer): Buffer => {
+    const h = Buffer.alloc(9); h[0] = level; h.writeUInt32LE(id, 1); h.writeUInt32LE(data.length, 5)
+    return Buffer.concat([h, data, Buffer.alloc(2)])
+  }
+  const tnef = (files: [string, string][]): Buffer => {
+    const head = Buffer.alloc(6); head.writeUInt32LE(0x223e9f78, 0)
+    return Buffer.concat([head, ...files.flatMap(([n, d]) => [attr(2, 0x00069002, Buffer.alloc(14)), attr(2, 0x00018010, Buffer.from(n + '\0')), attr(2, 0x0006800f, Buffer.from(d))])])
+  }
+  it('extrae los adjuntos reales', async () => {
+    const { parseTnef } = await import('../src/core/parse/tnef')
+    const f = parseTnef(tnef([['informe.txt', 'hola'], ['datos.csv', 'a,b']]))
+    expect(f.map((x) => x.name)).toEqual(['informe.txt', 'datos.csv'])
+    expect(f[0].data.toString()).toBe('hola')
+  })
+  it('un winmail.dat dentro de un eml se sustituye por sus adjuntos y no rompe con basura', async () => {
+    const { parseRfc822 } = await import('../src/core/parse/common')
+    const b64 = (b: Buffer): string => b.toString('base64').replace(/(.{76})/g, '$1\r\n')
+    const mk = (data: Buffer): Buffer => Buffer.from(`From: a@x.com\r\nTo: b@x.com\r\nSubject: t\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=B\r\n\r\n--B\r\nContent-Type: text/plain\r\n\r\ncuerpo\r\n--B\r\nContent-Type: application/ms-tnef; name="winmail.dat"\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64(data)}\r\n--B--\r\n`)
+    const m = await parseRfc822(mk(tnef([['informe.txt', 'hola']])), { defaultFolder: 'x' })
+    expect(m.attachments.map((a) => a.name)).toEqual(['informe.txt'])
+    const bad = await parseRfc822(mk(Buffer.from('basura que no es tnef')), { defaultFolder: 'x' })
+    expect(bad.attachments.map((a) => a.name)).toEqual(['winmail.dat'])
+  })
+})

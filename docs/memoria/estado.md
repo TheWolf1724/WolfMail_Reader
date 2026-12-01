@@ -25,4 +25,4 @@ Ultima actualizacion: 2026-11-25 (v0.4.0 publicada; releases en GitHub: 0.4.0 y 
 - Verificar IMAP/OAuth con cuentas reales (necesita credenciales del usuario).
 - Revision de accesibilidad con lector de pantalla real.
 - Firma de codigo de los .exe (requiere certificado de pago): hoy sin firmar.
-- Ideas: TNEF/winmail.dat, .olm, etiquetas locales.
+- Ideas: .olm, etiquetas locales.

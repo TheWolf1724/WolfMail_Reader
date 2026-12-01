@@ -256,6 +256,16 @@ function registerIpc(): void {
     const a = lib.readAttachment(int(id, 'id'))
     if (!a) return 'error'
     const ext = extname(a.info.name.replace(/[\s.]+$/, '')).slice(1).toLowerCase()
+    // Un mensaje adjunto (.msg/.eml) se abre dentro de WolfMail: se lee como correo, no se ejecuta.
+    if (ext === 'msg' || ext === 'eml') {
+      if (activeJob) return 'busy'
+      const dir = mkdtempSync(join(app.getPath('temp'), 'wolfmail-abrir-'))
+      openDirs.push(dir)
+      const file = join(dir, safeName(a.info.name.replace(/\.(msg|eml)$/i, '')) + '.' + ext)
+      writeFileSync(file, a.data, { mode: 0o600 })
+      startJob({ type: 'import', paths: [file] })
+      return 'imported'
+    }
     // Lista blanca: html, svg, macros y cualquier formato desconocido solo se pueden guardar.
     if (DANGEROUS.has(ext) || !SAFE_OPEN.has(ext)) return 'blocked'
     const dir = mkdtempSync(join(app.getPath('temp'), 'wolfmail-abrir-'))

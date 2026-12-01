@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 0.5.0 - 2026-12-01
+- Adjuntos winmail.dat (TNEF) de Outlook: se sustituyen por los adjuntos reales que contienen.
+- Los mensajes adjuntos (.msg y .eml) se abren dentro de WolfMail con el boton de abrir adjunto, sin ejecutar nada.
+
 ## 0.4.0 - 2026-11-25
 - Responder y reenviar citan el mensaje con su formato original (negritas, tablas, firmas con logo e imagenes incrustadas): se copia al portapapeles como HTML y se pega con Ctrl+V en la redaccion. Nunca se incluyen imagenes remotas. El enlace mailto solo lleva destinatarios y asunto.
 - Ajuste "Cita al responder": con formato (por defecto) o solo texto dentro del enlace.
