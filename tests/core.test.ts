@@ -383,3 +383,14 @@ describe('TNEF nombre largo', () => {
     expect(f[0].name).toBe('Presupuesto final 2024.xlsx')
   })
 })
+
+describe('version', () => {
+  it('compara X.Y.Z', async () => {
+    const { compareVersions } = await import('../src/core/version')
+    expect(compareVersions('0.8.0', '0.7.1')).toBeGreaterThan(0)
+    expect(compareVersions('v0.7.1', '0.7.1')).toBe(0)
+    expect(compareVersions('0.7.10', '0.7.9')).toBeGreaterThan(0)
+    expect(compareVersions('0.6.9', '0.7.0')).toBeLessThan(0)
+    expect(compareVersions('1.0.0', '0.99.99')).toBeGreaterThan(0)
+  })
+})

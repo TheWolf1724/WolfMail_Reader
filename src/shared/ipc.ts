@@ -19,6 +19,15 @@ export interface AddPasswordAccount {
   password: string
 }
 
+export interface UpdateStatus {
+  state: 'idle' | 'checking' | 'none' | 'available' | 'downloading' | 'ready' | 'error'
+  /** true: se puede descargar e instalar desde la app; false: solo se abre la pagina de la release. */
+  auto: boolean
+  version?: string
+  percent?: number
+  message?: string
+}
+
 export interface AppInfo {
   version: string
   portable: boolean
@@ -75,6 +84,10 @@ export interface WolfApi {
   getSettings(): Promise<Settings>
   setSettings(s: Partial<Settings>): Promise<Settings>
   onSystemTheme(cb: (dark: boolean) => void): () => void
+  checkUpdate(): Promise<UpdateStatus>
+  installUpdate(): Promise<'downloading' | 'restarting' | 'opened' | 'error'>
+  updateStatus(): Promise<UpdateStatus>
+  onUpdate(cb: (s: UpdateStatus) => void): () => void
   systemPrefersDark(): Promise<boolean>
 
   listAccounts(): Promise<AccountView[]>
@@ -88,6 +101,6 @@ export const CHANNELS = [
   'appInfo', 'stats', 'listSources', 'listFolders', 'count', 'list', 'getMessage', 'getThread', 'markRead',
   'removeSource', 'pickFiles', 'pickFolder', 'startImport', 'cancelJob', 'saveAttachment', 'saveAllAttachments', 'openAttachment',
   'openExternal', 'exportPdf', 'printMessage', 'replyMessage', 'openReply', 'saveSource', 'getSettings', 'setSettings', 'systemPrefersDark', 'listAccounts',
-  'addPasswordAccount', 'startOAuth', 'removeAccount', 'syncAccount'
+  'addPasswordAccount', 'startOAuth', 'removeAccount', 'syncAccount', 'checkUpdate', 'installUpdate', 'updateStatus'
 ] as const
 export type Channel = (typeof CHANNELS)[number]

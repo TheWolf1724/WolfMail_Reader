@@ -2,6 +2,20 @@
 import { createContext, useContext } from 'react'
 
 const EN: Record<string, string> = {
+  "Buscando actualizaciones...": "Checking for updates...",
+  "WolfMail está actualizado.": "WolfMail is up to date.",
+  "Hay una versión nueva": "A new version is available",
+  "Descargando": "Downloading",
+  "Lista para instalar": "Ready to install",
+  "No se pudo comprobar": "Could not check",
+  "Actualizaciones": "Updates",
+  "Buscar actualizaciones al abrir": "Check for updates on startup",
+  "Buscar ahora": "Check now",
+  "Reiniciar e instalar": "Restart and install",
+  "Descargar e instalar": "Download and install",
+  "Abrir la página de descarga": "Open the download page",
+  "Solo se consulta la versión publicada en GitHub. Nada se instala sin que usted lo pida.": "Only the version published on GitHub is checked. Nothing is installed unless you ask.",
+  "Ajustes > Actualizaciones": "Settings > Updates",
   "Saltar a la lista de mensajes": "Skip to message list",
   "Buscar... (de:, asunto:, adjunto:, antes:)": "Search... (from:, subject:, attachment:, before:)",
   "Pulse F1 para ver la sintaxis de búsqueda": "Press F1 for search syntax",

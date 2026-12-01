@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Settings } from '../../../core/types'
-import type { AccountView, AppInfo } from '../../../shared/ipc'
+import type { AccountView, AppInfo, UpdateStatus } from '../../../shared/ipc'
 import { Dialog } from './Dialog'
 import { IconRefresh, IconTrash } from './Icons'
 import { useT } from '../i18n'
@@ -56,7 +56,40 @@ export function SettingsDialog({ settings, onChange, onClose }: { settings: Sett
       <div className="field"><span className="label">{t('Cita al responder')}</span>
         <Radio name="rq" value={settings.replyQuote} onChange={(replyQuote) => onChange({ replyQuote })} options={[['rich', t('Con formato (pegar con Ctrl+V)')], ['text', t('Solo texto (dentro del enlace)')]]} />
         <span className="hint">{t('Al responder se copia el mensaje con su formato y se pega en la redacción. El texto plano pierde negritas, tablas e imágenes.')}</span></div>
+      <UpdateSection settings={settings} onChange={onChange} />
     </Dialog>
+  )
+}
+
+function UpdateSection({ settings, onChange }: { settings: Settings; onChange: (p: Partial<Settings>) => void }): JSX.Element {
+  const t = useT()
+  const [u, setU] = useState<UpdateStatus>({ state: 'idle', auto: false })
+  useEffect(() => {
+    void window.wolf.updateStatus().then(setU).catch(() => undefined)
+    return window.wolf.onUpdate(setU)
+  }, [])
+  const busy = u.state === 'checking' || u.state === 'downloading'
+  const line = u.state === 'checking' ? t('Buscando actualizaciones...')
+    : u.state === 'none' ? t('WolfMail está actualizado.')
+    : u.state === 'available' ? `${t('Hay una versión nueva')}: ${u.version}`
+    : u.state === 'downloading' ? `${t('Descargando')}... ${u.percent ?? 0} %`
+    : u.state === 'ready' ? `${t('Lista para instalar')}: ${u.version}`
+    : u.state === 'error' ? `${t('No se pudo comprobar')}: ${u.message ?? ''}` : ''
+  const act = async (): Promise<void> => { try { await window.wolf.installUpdate() } catch { /* se informa por el estado */ } }
+  return (
+    <div className="field"><span className="label">{t('Actualizaciones')}</span>
+      <label className="check"><input type="checkbox" checked={settings.checkUpdates} onChange={(e) => onChange({ checkUpdates: e.target.checked })} /> {t('Buscar actualizaciones al abrir')}</label>
+      <div role="status" aria-live="polite">{line}</div>
+      <div className="row">
+        <button className="btn" disabled={busy} onClick={() => void window.wolf.checkUpdate()}>{t('Buscar ahora')}</button>
+        {(u.state === 'available' || u.state === 'ready') && (
+          <button className="btn primary" onClick={() => void act()}>
+            {u.state === 'ready' ? t('Reiniciar e instalar') : u.auto ? t('Descargar e instalar') : t('Abrir la página de descarga')}
+          </button>
+        )}
+      </div>
+      <span className="hint">{t('Solo se consulta la versión publicada en GitHub. Nada se instala sin que usted lo pida.')}</span>
+    </div>
   )
 }
 

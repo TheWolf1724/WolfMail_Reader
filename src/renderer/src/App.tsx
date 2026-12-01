@@ -72,6 +72,9 @@ export function App(): JSX.Element {
     }, 400)
   }, [])
 
+  const updateNoticed = useRef(false)
+  const notifyRef = useRef<(m: string) => void>(() => undefined)
+  const tRef = useRef<(s: string) => string>((s) => s)
   useEffect(() => {
     void window.wolf.getSettings().then(setSettings)
     void window.wolf.appInfo().then(setInfo)
@@ -80,6 +83,7 @@ export function App(): JSX.Element {
     const offs = [
       window.wolf.onSystemTheme(setSystemDark),
       window.wolf.onDataChanged(() => void reload()),
+      window.wolf.onUpdate((s) => { if (s.state === 'available' && !updateNoticed.current) { updateNoticed.current = true; notifyRef.current(`${tRef.current('Hay una versión nueva')}: ${s.version}. ${tRef.current('Ajustes > Actualizaciones')}`) } }),
       window.wolf.onProgress((p) => setJob(p)),
       window.wolf.onOpenPaths((p) => void startImport(p)),
       window.wolf.onMenu((a) => menuRef.current(a))
@@ -117,6 +121,8 @@ export function App(): JSX.Element {
 
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const notify = useCallback((m: string) => { setToast(m); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(''), 5000) }, [])
+  notifyRef.current = notify
+  tRef.current = t
 
   const patchSettings = (p: Partial<Settings>): void => {
     setSettings((s) => ({ ...s, ...p }))

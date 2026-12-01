@@ -127,6 +127,8 @@ export interface Settings {
   readingPane: 'right' | 'bottom'
   /** 'rich': cita con formato por el portapapeles; 'text': texto plano dentro del enlace mailto. */
   replyQuote: 'rich' | 'text'
+  /** Buscar versiones nuevas en GitHub al arrancar (solo consulta; nada se instala sin pulsar). */
+  checkUpdates: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -137,5 +139,6 @@ export const DEFAULT_SETTINGS: Settings = {
   grouped: true,
   loadRemoteImages: 'ask',
   readingPane: 'right',
-  replyQuote: 'rich'
+  replyQuote: 'rich',
+  checkUpdates: true
 }

@@ -3,6 +3,7 @@ import {
   app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, nativeTheme, protocol, session, shell, utilityProcess,
   type MenuItemConstructorOptions, type UtilityProcess
 } from 'electron'
+import { checkForUpdate, getUpdateStatus, initUpdater, installUpdate } from './updater'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, extname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -336,6 +337,12 @@ function registerIpc(): void {
     return r.filePath
   })
 
+  handle('checkUpdate', () => checkForUpdate())
+  handle('updateStatus', () => getUpdateStatus())
+  handle('installUpdate', () => {
+    if (activeJob) throw new Error('Hay una importacion en curso: espere a que termine.')
+    return installUpdate()
+  })
   handle('getSettings', () => store.settings)
   handle('setSettings', (patch) => {
     const p = patch as Partial<Settings>
@@ -346,6 +353,7 @@ function registerIpc(): void {
     if (p.density === 'comfortable' || p.density === 'compact') clean.density = p.density
     if (typeof p.grouped === 'boolean') clean.grouped = p.grouped
     if (p.loadRemoteImages === 'never' || p.loadRemoteImages === 'ask') clean.loadRemoteImages = p.loadRemoteImages
+    if (typeof p.checkUpdates === 'boolean') clean.checkUpdates = p.checkUpdates
     if (p.replyQuote === 'rich' || p.replyQuote === 'text') clean.replyQuote = p.replyQuote
     if (p.readingPane === 'right' || p.readingPane === 'bottom') clean.readingPane = p.readingPane
     const s = store.setSettings(clean)
@@ -578,10 +586,13 @@ else {
     protocol.handle(SCHEME, attHandler)
     session.fromPartition('pdf-export').protocol.handle(SCHEME, attHandler)
 
+    initUpdater((s) => send('updateEvent', s))
     registerIpc()
     buildMenu()
     pendingOpen.push(...collect(process.argv))
     createWindow()
+    // Solo consulta la version publicada; nada se descarga ni instala sin que el usuario lo pida.
+    if (store.settings.checkUpdates && app.isPackaged) setTimeout(() => { void checkForUpdate() }, 8000)
   }).catch((e: unknown) => {
     dialog.showErrorBox('WolfMail', `No se pudo iniciar: ${(e as Error).message}`)
     app.exit(1)

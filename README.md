@@ -78,3 +78,6 @@ Estructura: `src/core` (lectores, biblioteca SQLite, IMAP, OAuth; sin dependenci
 ## Licencia
 
 MIT. Las dependencias conservan sus licencias propias.
+
+## Actualizaciones
+Ajustes > Actualizaciones consulta la ultima release publicada en GitHub (repositorio publico: no hace falta token). El instalador de Windows y el AppImage se actualizan solos al pulsar "Descargar e instalar"; el .deb y el portable de Windows abren la pagina de descarga. Cada release debe subir tambien `latest.yml`, `latest-linux.yml` y los `.blockmap`.

@@ -17,5 +17,6 @@ api.onDataChanged = (cb) => subscribe('dataChanged', cb)
 api.onOpenPaths = (cb) => subscribe('openPaths', cb)
 api.onMenu = (cb) => subscribe('menu', cb)
 api.onSystemTheme = (cb) => subscribe('systemTheme', cb)
+api.onUpdate = (cb) => subscribe('updateEvent', cb)
 
 contextBridge.exposeInMainWorld('wolf', api)
