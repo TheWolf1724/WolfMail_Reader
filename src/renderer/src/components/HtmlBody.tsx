@@ -14,7 +14,7 @@ interface Props {
 // El cuerpo del correo se limpia con DOMPurify y se muestra en un iframe aislado:
 // sin scripts, sin formularios y con una politica de contenido que bloquea la red salvo permiso.
 const FORBID_TAGS = ['script', 'iframe', 'frame', 'frameset', 'object', 'embed', 'form', 'input', 'button', 'select', 'textarea', 'meta', 'link', 'base', 'applet', 'audio', 'video', 'source', 'track', 'dialog']
-const REMOTE = /(?:src|srcset|background|poster|href|xlink:href)\s*=\s*["']?\s*(?:https?:)?\/\/|url\(\s*["']?\s*(?:https?:)?\/\/|@import/i
+const REMOTE = /(?:src|srcset|background|poster|href|xlink:href)\s*=\s*["']?(?:https?:)?\/\/|url\(\s*["']?(?:https?:)?\/\/|@import/i
 
 // Estilos con construcciones de scripting heredadas (IE): se descartan aunque hoy no se ejecuten.
 let hooked = false

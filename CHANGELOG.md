@@ -1,5 +1,22 @@
 # Registro de cambios
 
+## 0.6.1 - 2026-12-01
+Seguridad:
+- Fuses de Electron: sin RunAsNode ni --inspect en el binario empaquetado, y solo se carga la app desde el asar.
+- Eliminados tres ReDoS (deteccion de contenido remoto, lineas "From " del mbox, limpieza de script/style) que un correo hostil podia usar para colgar la app.
+- La biblioteca y los adjuntos guardados se crean con permisos privados (0700/0600).
+- Enlaces mailto: de un correo solo conservan to, subject, body, cc y bcc (se descarta attach=).
+- IMAP sin SSL fuerza STARTTLS; el puerto 143 ahora funciona.
+- El documento de impresion/PDF elimina base, meta, link, script, iframe, object, embed, form y svg del cuerpo.
+- WOLFMAIL_NO_OPEN solo funciona fuera de la version empaquetada.
+Errores corregidos:
+- .msg con HTML en cp1252 ya no muestra caracteres rotos.
+- Una subcarpeta ilegible ya no aborta la importacion de la carpeta; un mensaje corrupto no corta el resto del mbox.
+- Modo portable: la carpeta de datos se fija antes de arrancar (cache y bloqueo de instancia incluidos); un fallo de arranque muestra un error en vez de dejar un proceso sin ventana.
+- Message-ID vacio (<>) ya no fusiona mensajes distintos; fechas con CEST/MEZ o hora con puntos se leen; antes:/despues: usan hora local.
+- Carpetas IMAP con delimitador "." forman arbol; orden correcto de subcarpetas; etiquetas Gmail con acentos decodificadas.
+- Responder quita prefijos repetidos (Re: Re:, AW:); cancelar una importacion ya no desvia el foco despues; quitar origen avisa si falla.
+
 ## 0.6.0 - 2026-12-01
 - Al abrir un unico fichero o carpeta (doble clic, arrastrar o Abrir archivos) se muestra directamente su primer mensaje.
 - Boton "Guardar todos los adjuntos": elige una carpeta y guarda todos sin sobrescribir nada (anade (2), (3)... si el nombre existe).

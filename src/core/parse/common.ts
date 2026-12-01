@@ -35,7 +35,13 @@ function headersToString(parsed: ParsedMail, raw: Buffer): string {
 
 const DATE_RE = /(?:[A-Za-z]{3},?\s+)?\d{1,2}\s+[A-Za-z]{3,9}\s+\d{2,4}\s+\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:[+-]\d{4}|[A-Z]{1,5}))?/
 
+const TZ: Record<string, string> = { CEST: '+0200', MESZ: '+0200', CET: '+0100', MEZ: '+0100', BST: '+0100', EEST: '+0300', EET: '+0200', WEST: '+0100', WET: '+0000', IST: '+0530' }
+const MES: Record<string, string> = { ene: 'Jan', abr: 'Apr', ago: 'Aug', dic: 'Dec' }
+
 function validTime(s: string): number | null {
+  s = s.replace(/\b([A-Z]{3,4})\s*$/, (m, z: string) => TZ[z] ?? m)
+    .replace(/(\d{1,2})\.(\d{2})\.(\d{2})(?=\s|$)/, '$1:$2:$3')
+    .replace(/\b(ene|abr|ago|dic)\b/i, (m) => MES[m.toLowerCase()])
   const t = Date.parse(s)
   // Se descartan fechas absurdas (antes de 1970 o muy en el futuro): casi siempre son basura de cabecera.
   return Number.isNaN(t) || t < 0 || t > Date.now() + 366 * 864e5 ? null : t

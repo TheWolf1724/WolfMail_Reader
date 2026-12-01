@@ -9,6 +9,7 @@ export function normalizeSubject(subject: string): string {
 export function cleanMessageId(id: string | null | undefined): string | null {
   if (!id) return null
   const m = id.match(/<([^<>\s]+)>/)
+  if (!m && !/^[^\s<>]+@[^\s<>]+$/.test(id.trim())) return null
   const v = (m ? m[1] : id).trim()
   return v ? v.toLowerCase() : null
 }

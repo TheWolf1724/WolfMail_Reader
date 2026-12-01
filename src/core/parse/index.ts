@@ -47,7 +47,8 @@ export async function* parseFile(path: string, opts: ParseOptions): AsyncGenerat
 
 /** Recorre una carpeta y devuelve los ficheros de correo que contiene. */
 export async function* findMailFiles(dir: string): AsyncGenerator<string> {
-  const entries = await readdir(dir, { withFileTypes: true })
+  let entries
+  try { entries = await readdir(dir, { withFileTypes: true }) } catch { return }
   entries.sort((a, b) => a.name.localeCompare(b.name))
   for (const e of entries) {
     const p = join(dir, e.name)

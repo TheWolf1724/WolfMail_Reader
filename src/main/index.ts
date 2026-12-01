@@ -305,6 +305,7 @@ function registerIpc(): void {
   handle('openExternal', async (url) => {
     const u = new URL(str(url, 'url', 8192))
     if (!['http:', 'https:', 'mailto:'].includes(u.protocol)) return false
+    if (u.protocol === 'mailto:') for (const k of [...u.searchParams.keys()]) if (!['subject', 'body', 'cc', 'bcc'].includes(k.toLowerCase())) u.searchParams.delete(k)
     await shell.openExternal(u.toString())
     return true
   })
@@ -396,7 +397,7 @@ function buildPrintDoc(m: MessageFull): string {
   const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
   const p = present(m)
   const fmt = (l: { name: string; email: string }[]): string => esc(l.map((x) => (x.name ? `${x.name} <${x.email}>` : x.email)).join(', '))
-  const body = p.html ?? `<pre style="white-space:pre-wrap;font:inherit">${esc(p.text)}</pre>`
+  const body = p.html ? p.html.replace(/<\/?(?:base|meta|link|script|iframe|frame|object|embed|form|svg)\b[^>]*>/gi, '') : `<pre style="white-space:pre-wrap;font:inherit">${esc(p.text)}</pre>`
   const atts = m.attachments.filter((x) => !x.inline || !x.cid).map((x) => esc(x.name)).join(', ')
   return `<!doctype html><html><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${SCHEME}: data:; style-src 'unsafe-inline'">
@@ -490,7 +491,7 @@ async function openReply(html: unknown, text: unknown): Promise<boolean> {
     try { await clipboard.write([new ClipboardItem(items)]) } catch { try { clipboard.writeText(text) } catch { /* sin portapapeles */ } }
   }
   // Pruebas automaticas: nunca se abre el programa de correo; la cita se vuelca a un fichero.
-  if (process.env.WOLFMAIL_NO_OPEN) {
+  if (process.env.WOLFMAIL_NO_OPEN && !app.isPackaged) {
     writeFileSync(process.env.WOLFMAIL_NO_OPEN, JSON.stringify({ url, html, text }))
     return true
   }
@@ -519,8 +520,8 @@ async function replyMessage(id: number, mode: 'reply' | 'all' | 'forward'): Prom
     if (mode === 'all') { if (!mine) to.push(...pick(m.to)); cc = pick(m.cc) }
     if (!to.length && m.fromEmail) to = [m.fromEmail]
   }
-  const re = mode === 'forward' ? /^(fwd?|rv|reenv):\s*/i : /^(re|rv):\s*/i
-  const subject = (mode === 'forward' ? 'Fwd: ' : 'Re: ') + (m.subject || '').replace(re, '')
+  const PFX = /^(?:\s*(?:re|rv|aw|sv|vs|antw|fwd?|reenv|wg|tr):\s*)+/i
+  const subject = (mode === 'forward' ? 'Fwd: ' : 'Re: ') + (m.subject || '').replace(PFX, '')
   const who = m.fromName ? `${m.fromName} <${m.fromEmail}>` : m.fromEmail
   // Algunos clientes (Windows) rechazan mailto largos: el citado se recorta en un limite de linea.
   const r = replyBody({ mode: mode === 'forward' ? 'forward' : 'reply', text: m.text, who, date: m.date, subject: m.subject, to: m.to.map((x) => x.email).join(', '), max: process.platform === 'win32' ? 1900 : 8000 })
@@ -536,6 +537,8 @@ async function replyMessage(id: number, mode: 'reply' | 'all' | 'forward'): Prom
 }
 
 // ---------- Arranque ----------
+const earlyDir = resolveDataDir()
+if (earlyDir.portable) app.setPath('userData', join(earlyDir.dir, 'electron'))
 const lock = app.requestSingleInstanceLock()
 if (!lock) app.quit()
 else {
@@ -548,11 +551,10 @@ else {
 
   void app.whenReady().then(async () => {
     await Store.init()
-    const d = resolveDataDir()
+    const d = earlyDir
     dataDir = d.dir
     portable = d.portable
     mkdirSync(dataDir, { recursive: true })
-    if (portable) app.setPath('userData', join(dataDir, 'electron'))
     lib = new Library(dataDir)
     store = new Store(dataDir)
     nativeTheme.themeSource = store.settings.theme
@@ -578,6 +580,9 @@ else {
     buildMenu()
     pendingOpen.push(...collect(process.argv))
     createWindow()
+  }).catch((e: unknown) => {
+    dialog.showErrorBox('WolfMail', `No se pudo iniciar: ${(e as Error).message}`)
+    app.exit(1)
   })
 
   // Temporales de sesiones anteriores que no llegaron a borrarse (cierre forzado).

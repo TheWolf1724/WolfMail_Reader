@@ -111,7 +111,7 @@ export function AccountsDialog({ info, onClose, onSynced, onError }: { info: App
     setBusy(true)
     try {
       if (mode === 'imap') {
-        await window.wolf.addPasswordAccount({ label: f.label || f.user, user: f.user, host: f.host, port: Number(f.port) || 993, secure: true, password: f.password })
+        await window.wolf.addPasswordAccount({ label: f.label || f.user, user: f.user, host: f.host, port: Number(f.port) || 993, secure: Number(f.port) !== 143, password: f.password })
       } else {
         await window.wolf.startOAuth(mode, f.clientId, f.clientSecret, f.user)
       }

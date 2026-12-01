@@ -28,7 +28,7 @@ describe('consulta', () => {
     const q = parseQuery('de:ana asunto:factura despues:2020-01-01 tiene:adjunto es:noleido palabra')
     expect(q.from).toEqual(['ana'])
     expect(q.subject).toEqual(['factura'])
-    expect(q.after).toBe(Date.UTC(2020, 0, 1))
+    expect(q.after).toBe(new Date(2020, 0, 1).getTime())
     expect(q.hasAttachment).toBe(true)
     expect(q.unread).toBe(true)
     expect(q.fts).toEqual(['"palabra"*'])
@@ -306,5 +306,26 @@ describe('Reply-To', () => {
     expect(replyToAddresses('From: a@x.com\r\nReply-To: "Lista Ventas" <ventas@x.com>,\r\n  otra@x.com\r\nSubject: s')).toEqual([{ name: 'Lista Ventas', email: 'ventas@x.com' }, { name: '', email: 'otra@x.com' }])
     expect(replyToAddresses('From: a@x.com\r\nSubject: sin reply-to')).toEqual([])
     expect(replyToAddresses('Reply-To: basura sin arroba')).toEqual([])
+  })
+})
+
+describe('robustez ante entradas hostiles', () => {
+  it('stripTags y regex no son cuadraticos', async () => {
+    const { stripTags } = await import('../src/core/library')
+    const t0 = Date.now()
+    stripTags('<style'.repeat(200000) + 'x')
+    expect(Date.now() - t0).toBeLessThan(1500)
+    expect(stripTags('<style>a</style>hola<script>x</script>')).toContain('hola')
+  })
+})
+
+describe('regresiones de la revision', () => {
+  it('fechas con zona textual y Message-ID degenerado', async () => {
+    const { headerDate } = await import('../src/core/parse/common')
+    const { cleanMessageId } = await import('../src/core/threading')
+    expect(headerDate('Date: Mon, 1 Jan 2024 10:00:00 CEST\n')).toBe(Date.parse('2024-01-01T08:00:00Z'))
+    expect(headerDate('Date: Mon, 1 Jan 2024 10.00.00 +0100\n')).toBe(Date.parse('2024-01-01T09:00:00Z'))
+    expect(cleanMessageId('<>')).toBeNull()
+    expect(cleanMessageId('<a@b>')).toBe('a@b')
   })
 })
