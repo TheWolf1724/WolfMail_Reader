@@ -394,3 +394,10 @@ describe('version', () => {
     expect(compareVersions('1.0.0', '0.99.99')).toBeGreaterThan(0)
   })
 })
+
+describe('RTF doble byte', () => {
+  it('decodifica Shift-JIS por pares', async () => {
+    const { rtfToContent } = await import('../src/core/parse/rtf')
+    expect(rtfToContent("{\\rtf1\\ansi\\ansicpg932 \\'93\\'fa\\'96\\'7b}").text).toBe('日本')
+  })
+})

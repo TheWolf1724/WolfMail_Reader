@@ -75,11 +75,15 @@ function UpdateSection({ settings, onChange }: { settings: Settings; onChange: (
     : u.state === 'downloading' ? `${t('Descargando')}... ${u.percent ?? 0} %`
     : u.state === 'ready' ? `${t('Lista para instalar')}: ${u.version}`
     : u.state === 'error' ? `${t('No se pudo comprobar')}: ${u.message ?? ''}` : ''
-  const act = async (): Promise<void> => { try { await window.wolf.installUpdate() } catch { /* se informa por el estado */ } }
+  const [err, setErr] = useState('')
+  const act = async (): Promise<void> => {
+    setErr('')
+    try { if ((await window.wolf.installUpdate()) === 'error') setErr(t('No se pudo iniciar la actualización.')) } catch (e) { setErr((e as Error).message) }
+  }
   return (
     <div className="field"><span className="label">{t('Actualizaciones')}</span>
       <label className="check"><input type="checkbox" checked={settings.checkUpdates} onChange={(e) => onChange({ checkUpdates: e.target.checked })} /> {t('Buscar actualizaciones al abrir')}</label>
-      <div role="status" aria-live="polite">{line}</div>
+      <div role="status" aria-live="polite">{err || line}</div>
       <div className="row">
         <button className="btn" disabled={busy} onClick={() => void window.wolf.checkUpdate()}>{t('Buscar ahora')}</button>
         {(u.state === 'available' || u.state === 'ready') && (

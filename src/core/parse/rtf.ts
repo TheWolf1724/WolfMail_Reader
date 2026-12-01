@@ -18,14 +18,14 @@ const SKIP_GROUPS = /^\\(fonttbl|colortbl|stylesheet|info|pict|object|latentstyl
 const WIN1252 = new TextDecoder('windows-1252')
 
 const decoders = new Map<number, TextDecoder>()
-function decodeByte(b: number, cp: number): string {
-  if (Number.isNaN(b)) return ''
+function decodeBytes(bytes: number[], cp: number): string {
+  if (!bytes.length) return ''
   let d = decoders.get(cp)
   if (!d) {
     try { d = new TextDecoder(cp === 65001 ? 'utf-8' : cp === 932 ? 'shift_jis' : cp === 936 ? 'gbk' : cp === 949 ? 'euc-kr' : cp === 950 ? 'big5' : 'windows-' + cp) } catch { d = WIN1252 }
     decoders.set(cp, d)
   }
-  return d.decode(Uint8Array.of(b))
+  return d.decode(Uint8Array.from(bytes))
 }
 
 const SYMBOLS: Record<string, string> = {
@@ -67,9 +67,14 @@ export function rtfToContent(rtf: string): { text: string; html: string | null }
     if (c === '\\') {
       const next = rtf[i + 1]
       if (next === "'") {
-        const hex = rtf.slice(i + 2, i + 4)
-        if (!skip && !(fromHtml && htmlrtf)) out.push(decodeByte(parseInt(hex, 16), cp))
-        i += 4
+        // Los escapes \'xx consecutivos se decodifican juntos: en paginas de doble byte (japones, chino...) forman un caracter.
+        const bytes: number[] = []
+        while (rtf.startsWith("\\'", i)) {
+          const b = parseInt(rtf.slice(i + 2, i + 4), 16)
+          if (!Number.isNaN(b)) bytes.push(b)
+          i += 4
+        }
+        if (!skip && !(fromHtml && htmlrtf)) out.push(decodeBytes(bytes, cp))
         continue
       }
       if (next === '\\' || next === '{' || next === '}') {

@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## 0.8.1 - 2026-12-01
+- Actualizador: si no se puede iniciar (por ejemplo, hay una importacion en curso) ahora se muestra el motivo en vez de no hacer nada.
+- RTF: los textos en paginas de doble byte (japones, chino, coreano) se decodifican bien.
+- OAuth: el servidor de retorno atiende tambien en ::1, por si el navegador resuelve localhost por IPv6.
+
 ## 0.8.0 - 2026-12-01
 - Actualizaciones desde las releases publicas de GitHub (sin ninguna credencial): Ajustes > Actualizaciones, con "Buscar ahora", aviso al encontrar una version nueva y opcion de desactivar la busqueda al arrancar.
 - Instalador de Windows y AppImage: descargan e instalan la version nueva y reinician (se comprueba el hash sha512). .deb y portable de Windows: abren la pagina de descarga.
