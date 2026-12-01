@@ -11,12 +11,16 @@ files:
   - '!**/node_modules/**/*.{md,map,ts}'
   - '!**/node_modules/pst-extractor/example/**'
 asar: true
+publish:
+  provider: github
+  owner: TheWolf1724
+  repo: WolfMail_Reader
 electronFuses:
   runAsNode: false
   enableNodeCliInspectArguments: false
   enableEmbeddedAsarIntegrityValidation: true
   onlyLoadAppFromAsar: true
-  grantFileProtocolExtraPrivileges: false
+  grantFileProtocolExtraPrivileges: true # imprescindible: sin esto el paquete no puede cargar su interfaz desde el asar
 compression: normal
 artifactName: WolfMail-${version}-${os}-${arch}.${ext}
 

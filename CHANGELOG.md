@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 0.8.0 - 2026-12-01
+- Actualizaciones desde las releases publicas de GitHub (sin ninguna credencial): Ajustes > Actualizaciones, con "Buscar ahora", aviso al encontrar una version nueva y opcion de desactivar la busqueda al arrancar.
+- Instalador de Windows y AppImage: descargan e instalan la version nueva y reinician (se comprueba el hash sha512). .deb y portable de Windows: abren la pagina de descarga.
+- Nada se descarga ni se instala sin que el usuario lo pida.
+- CORRECCION IMPORTANTE: las versiones 0.6.1 a 0.7.1 empaquetadas mostraban la ventana en blanco (un fuse mal configurado impedia cargar la interfaz desde el asar). Esta version lo corrige; no usar las anteriores.
+
 ## 0.7.1 - 2026-12-01
 - OAuth: la redireccion usa http://localhost:puerto, que es la que Microsoft y Google aceptan para aplicaciones de escritorio (antes 127.0.0.1, que Microsoft puede rechazar).
 - Los dialogos de confirmacion dan el foco inicial a "Cancelar" (antes caia en el boton de cerrar).
