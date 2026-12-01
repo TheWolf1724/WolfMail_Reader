@@ -249,6 +249,29 @@ function registerIpc(): void {
   })
   handle('cancelJob', () => { worker?.postMessage({ type: 'cancel' }) })
 
+  handle('saveAllAttachments', async (id) => {
+    const m = lib.getMessage(int(id, 'id'))
+    if (!m) return null
+    const list = m.attachments.filter((a) => !a.inline || !a.cid)
+    if (!list.length) return null
+    const r = await dialog.showOpenDialog(win!, { title: 'Guardar adjuntos en la carpeta', properties: ['openDirectory', 'createDirectory'] })
+    if (r.canceled || !r.filePaths[0]) return null
+    const dir = r.filePaths[0]
+    let n = 0
+    for (const info of list) {
+      const a = lib.readAttachment(info.id)
+      if (!a) continue
+      // Nunca se sobrescribe: si el nombre existe se anade (2), (3)...
+      const base = safeName(a.info.name)
+      const ext = extname(base)
+      const stem = ext ? base.slice(0, -ext.length) : base
+      let file = join(dir, base)
+      for (let i = 2; existsSync(file) && i < 1000; i++) file = join(dir, `${stem} (${i})${ext}`)
+      writeFileSync(file, a.data, { flag: 'wx' })
+      n++
+    }
+    return { dir, count: n }
+  })
   handle('saveAttachment', async (id) => {
     const a = lib.readAttachment(int(id, 'id'))
     if (!a) return null
