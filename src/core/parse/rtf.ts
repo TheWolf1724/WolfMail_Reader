@@ -1,6 +1,7 @@
 // Outlook guarda a veces el cuerpo solo como RTF comprimido. Aqui se descomprime y se
 // convierte a HTML (si el RTF encapsula HTML) o a texto plano.
 import { decompressRTF } from '@kenjiuno/decompressrtf'
+import { dropBlocks } from '../strip'
 
 export function rtfFromCompressed(data: Uint8Array | number[]): string | null {
   try {
@@ -73,7 +74,7 @@ export function rtfToContent(rtf: string): { text: string; html: string | null }
         if (word === 'par' || word === 'line') out.push(fromHtml ? '' : '\n')
         else if (word === 'tab') out.push(fromHtml ? '' : '\t')
         else if (word === 'u' && arg !== null) {
-          out.push(String.fromCodePoint(arg < 0 ? arg + 65536 : arg))
+          out.push(String.fromCodePoint(Math.min(Math.max(arg < 0 ? arg + 65536 : arg, 0), 0x10ffff)))
           // \ucN: tras \u se descartan N caracteres de respaldo (por defecto 1).
           for (let k = 0; k < uc; k++) {
             if (rtf.startsWith("\\'", i)) i += 4
@@ -95,9 +96,8 @@ export function rtfToContent(rtf: string): { text: string; html: string | null }
 }
 
 function htmlToPlain(html: string): string {
-  return html
-    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, '')
-    .replace(/<br\s*\/?>|<\/p>|<\/div>|<\/tr>/gi, '\n')
+  return dropBlocks(html, ['script', 'style'])
+        .replace(/<br\s*\/?>|<\/p>|<\/div>|<\/tr>/gi, '\n')
     .replace(/<[^>]+>/g, '')
     .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
     .replace(/\n{3,}/g, '\n\n')

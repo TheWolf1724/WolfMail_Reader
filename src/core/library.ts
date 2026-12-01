@@ -1,5 +1,6 @@
 // Biblioteca local: indice SQLite con busqueda de texto completo y adjuntos en disco.
 import { DatabaseSync } from 'node:sqlite'
+import { dropBlocks } from './strip'
 import { createHash } from 'node:crypto'
 import { mkdirSync, existsSync, writeFileSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
@@ -77,9 +78,9 @@ export class Library {
   private folderCache = new Map<string, number>()
 
   constructor(readonly dir: string) {
-    mkdirSync(dir, { recursive: true })
+    mkdirSync(dir, { recursive: true, mode: 0o700 })
     this.blobDir = join(dir, 'adjuntos')
-    mkdirSync(this.blobDir, { recursive: true })
+    mkdirSync(this.blobDir, { recursive: true, mode: 0o700 })
     this.db = new DatabaseSync(join(dir, 'biblioteca.db'))
     this.db.function('wm_fold', { deterministic: true }, (v) => (typeof v === 'string' ? fold(v) : v))
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 15000;')
@@ -184,7 +185,7 @@ export class Library {
         `SELECT f.id, f.source_id, f.path, f.name, f.depth,
            (SELECT COUNT(*) FROM messages m WHERE m.folder_id = f.id) AS n,
            (SELECT COUNT(*) FROM messages m WHERE m.folder_id = f.id AND m.unread = 1) AS u
-         FROM folders f WHERE f.source_id = ? ORDER BY f.path COLLATE NOCASE`
+         FROM folders f WHERE f.source_id = ? ORDER BY replace(f.path, '/', char(1)) COLLATE NOCASE`
       )
       .all(sourceId) as Row[]
     return rows
@@ -202,8 +203,8 @@ export class Library {
     const dir = join(this.blobDir, hash.slice(0, 2))
     const file = join(dir, hash)
     if (!existsSync(file)) {
-      mkdirSync(dir, { recursive: true })
-      writeFileSync(file, data)
+      mkdirSync(dir, { recursive: true, mode: 0o700 })
+      writeFileSync(file, data, { mode: 0o600 })
     }
     return hash
   }
@@ -414,8 +415,7 @@ const ENTITIES: Record<string, string> = { nbsp: ' ', amp: '&', lt: '<', gt: '>'
 
 /** Texto plano aproximado de un HTML: respeta saltos de bloque y decodifica entidades. */
 export function stripTags(html: string): string {
-  return html
-    .replace(/<(script|style|head)[\s\S]*?<\/\1>/gi, ' ')
+  return dropBlocks(html.length > 5_000_000 ? html.slice(0, 5_000_000) : html, ['script', 'style', 'head'])
     .replace(/<br\s*\/?>|<\/(p|div|tr|li|h[1-6]|blockquote)>/gi, '\n')
     .replace(/<[^>]+>/g, ' ')
     .replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (m, e: string) => {

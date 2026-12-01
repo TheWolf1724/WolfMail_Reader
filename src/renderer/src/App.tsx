@@ -119,7 +119,7 @@ export function App(): JSX.Element {
       focusPath.current = paths.length === 1 ? paths[0] : null
       const id = await window.wolf.startImport(paths)
       setJob({ jobId: id, file: '', phase: 'leyendo', processed: 0, added: 0, duplicates: 0, failed: 0 })
-    } catch (e) { notify((e as Error).message) }
+    } catch (e) { focusPath.current = null; notify((e as Error).message) }
   }, [notify])
 
   const menuRef = useRef<(a: string) => void>(() => undefined)
@@ -139,6 +139,7 @@ export function App(): JSX.Element {
 
   useEffect(() => {
     const target = focusPath.current
+    if (target && (job?.phase === 'error' || job?.phase === 'cancelado')) { focusPath.current = null; return }
     if (!target || job?.phase !== 'terminado') return
     focusPath.current = null
     void (async () => {
@@ -340,7 +341,7 @@ export function App(): JSX.Element {
       )}
       {modal?.kind === 'remove' && (
         <ConfirmDialog title={t('Quitar origen')} confirm={t('Quitar')} danger onNo={() => setModal(null)}
-          onYes={async () => { const s = modal.s; setModal(null); await window.wolf.removeSource(s.id); if (scope.sourceId === s.id) setScope({}); setSelected(null) }}
+          onYes={async () => { const s = modal.s; setModal(null); try { await window.wolf.removeSource(s.id) } catch (e) { notify((e as Error).message); return } if (scope.sourceId === s.id) setScope({}); setSelected(null) }}
           body={<p>{t('Se quitará de WolfMail la copia de')} <strong>{modal.s.name}</strong> ({modal.s.messageCount.toLocaleString()} {t('mensajes')}). {t('El archivo o la cuenta original no se modifican.')}</p>} />
       )}
       

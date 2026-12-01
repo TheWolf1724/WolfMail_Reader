@@ -49,7 +49,7 @@ export async function syncImap(lib: Library, acc: ImapAccount, opts: SyncOptions
   const state: ImportProgress = { jobId: opts.jobId ?? 0, file: acc.label, phase: 'leyendo', processed: 0, added: 0, duplicates: 0, failed: 0 }
   const emit = (): void => opts.onProgress?.({ ...state })
   const client = new ImapFlow({
-    host: acc.host, port: acc.port, secure: acc.secure, logger: false,
+    host: acc.host, port: acc.port, secure: acc.secure, doSTARTTLS: acc.secure ? undefined : true, logger: false,
     auth: acc.auth.kind === 'oauth' ? { user: acc.user, accessToken: acc.auth.accessToken } : { user: acc.user, pass: acc.auth.password }
   })
   client.on('error', () => { /* se informa al fallar la operacion en curso */ })
@@ -59,6 +59,8 @@ export async function syncImap(lib: Library, acc: ImapAccount, opts: SyncOptions
     const boxes = orderMailboxes(await client.list())
     for (const box of boxes) {
       if (opts.signal?.aborted) break
+      const delim = (box as { delimiter?: string }).delimiter
+      const folderPath = delim && delim !== '/' ? box.path.split(delim).join('/') : box.path
       const lock = await client.getMailboxLock(box.path, { readOnly: true })
       try {
         const mb = client.mailbox
@@ -81,7 +83,7 @@ export async function syncImap(lib: Library, acc: ImapAccount, opts: SyncOptions
           for await (const msg of client.fetch(chunk.join(','), { uid: true, source: true, flags: true }, { uid: true })) {
             try {
               if (!msg.source) continue
-              parsed.push(await parseRfc822(msg.source, { defaultFolder: box.path }, { unread: !msg.flags?.has('\\Seen'), folder: box.path }))
+              parsed.push(await parseRfc822(msg.source, { defaultFolder: folderPath }, { unread: !msg.flags?.has('\\Seen'), folder: folderPath }))
             } catch { state.failed++; if (!stuckAt) stuckAt = msg.uid }
             state.processed++
           }

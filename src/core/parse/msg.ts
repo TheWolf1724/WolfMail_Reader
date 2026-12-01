@@ -69,7 +69,7 @@ async function convert(reader: InstanceType<typeof MsgReader>, d: FieldsData, op
 
   let text = d.body ?? ''
   let html: string | null = null
-  if (d.html && d.html.length) html = Buffer.from(d.html).toString('utf8')
+  if (d.html && d.html.length) html = decodeHtml(d.html, (d as { internetCodepage?: number }).internetCodepage)
   else if (d.bodyHtml) html = d.bodyHtml
   // Cuerpo solo en RTF comprimido.
   if (!html && (!text.trim()) && d.compressedRtf) {
@@ -130,3 +130,14 @@ export async function* parseMsg(path: string, opts: ParseOptions): AsyncGenerato
 
 // Reexportado para pruebas.
 export { flattenAddresses }
+
+const CODEPAGES: Record<number, string> = { 1252: 'windows-1252', 28591: 'iso-8859-1', 28605: 'iso-8859-15', 1250: 'windows-1250', 1251: 'windows-1251', 20127: 'utf-8', 65001: 'utf-8' }
+
+function decodeHtml(data: Uint8Array, cp?: number): string {
+  const buf = Buffer.from(data)
+  try {
+    return new TextDecoder((cp && CODEPAGES[cp]) || 'utf-8', { fatal: true }).decode(buf)
+  } catch {
+    return new TextDecoder('windows-1252').decode(buf)
+  }
+}

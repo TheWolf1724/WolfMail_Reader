@@ -48,8 +48,9 @@ export function ftsEscape(term: string): string {
 function parseDate(v: string): number | null {
   const m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/)
   if (!m) return null
-  const t = Date.UTC(+m[1], +m[2] - 1, +m[3])
-  return Number.isNaN(t) ? null : t
+  const d = new Date(+m[1], +m[2] - 1, +m[3])
+  if (d.getMonth() !== +m[2] - 1 || d.getDate() !== +m[3]) return null
+  return d.getTime()
 }
 
 export function parseQuery(input: string): ParsedQuery {
