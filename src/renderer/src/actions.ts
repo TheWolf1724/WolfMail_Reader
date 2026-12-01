@@ -18,6 +18,12 @@ const esc = (x: string): string => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', 
 export function buildRichQuote(mode: 'reply' | 'all' | 'forward', intro: string, html: string): string {
   const doc = new DOMParser().parseFromString(sanitizeEmailHtml(html), 'text/html')
   doc.querySelectorAll('img').forEach((img) => { if (!/^data:image\//i.test(img.getAttribute('src') ?? '')) img.remove() })
+  // Un fondo remoto en la cita serviria de baliza de seguimiento al pegarla en el programa de correo.
+  doc.querySelectorAll('[style]').forEach((el) => {
+    const st = el.getAttribute('style') ?? ''
+    if (/url\(|@import|image-set/i.test(st)) el.setAttribute('style', st.replace(/[^;]*(?:url\(|@import|image-set)[^;]*;?/gi, ''))
+  })
+  doc.querySelectorAll('[background]').forEach((el) => el.removeAttribute('background'))
   const body = doc.body.innerHTML
   const head = esc(intro).replace(/\n/g, '<br>')
   return mode === 'forward'

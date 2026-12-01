@@ -397,12 +397,14 @@ function buildPrintDoc(m: MessageFull): string {
   const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
   const p = present(m)
   const fmt = (l: { name: string; email: string }[]): string => esc(l.map((x) => (x.name ? `${x.name} <${x.email}>` : x.email)).join(', '))
+  const en = store.settings.language === 'en'
+  const L = en ? { subj: '(no subject)', from: 'From', to: 'To', date: 'Date', att: 'Attachments', loc: 'en-US' } : { subj: '(sin asunto)', from: 'De', to: 'Para', date: 'Fecha', att: 'Adjuntos', loc: 'es-ES' }
   const body = p.html ? p.html.replace(/<\/?(?:base|meta|link|script|iframe|frame|object|embed|form|svg)\b[^>]*>/gi, '') : `<pre style="white-space:pre-wrap;font:inherit">${esc(p.text)}</pre>`
   const atts = m.attachments.filter((x) => !x.inline || !x.cid).map((x) => esc(x.name)).join(', ')
   return `<!doctype html><html><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${SCHEME}: data:; style-src 'unsafe-inline'">
 <style>body{font:13px/1.45 system-ui,sans-serif;color:#111;margin:0}h1{font-size:18px;margin:0 0 8px}dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid #999}dt{color:#555}dd{margin:0}</style></head>
-<body><h1>${esc(p.subject || '(sin asunto)')}</h1><dl><dt>De</dt><dd>${esc(p.fromName ? `${p.fromName} <${p.fromEmail}>` : p.fromEmail)}</dd><dt>Para</dt><dd>${fmt(p.to)}</dd>${p.cc.length ? `<dt>Cc</dt><dd>${fmt(p.cc)}</dd>` : ''}<dt>Fecha</dt><dd>${p.date ? esc(new Date(p.date).toLocaleString('es-ES')) : ''}</dd>${atts ? `<dt>Adjuntos</dt><dd>${atts}</dd>` : ''}</dl>${body}</body></html>`
+<body><h1>${esc(p.subject || L.subj)}</h1><dl><dt>${L.from}</dt><dd>${esc(p.fromName ? `${p.fromName} <${p.fromEmail}>` : p.fromEmail)}</dd><dt>${L.to}</dt><dd>${fmt(p.to)}</dd>${p.cc.length ? `<dt>Cc</dt><dd>${fmt(p.cc)}</dd>` : ''}<dt>${L.date}</dt><dd>${p.date ? esc(new Date(p.date).toLocaleString(L.loc)) : ''}</dd>${atts ? `<dt>${L.att}</dt><dd>${atts}</dd>` : ''}</dl>${body}</body></html>`
 }
 
 // Ventana oculta sin JavaScript y sin red: el HTML del correo no puede ejecutar nada ni navegar.

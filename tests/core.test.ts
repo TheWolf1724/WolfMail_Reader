@@ -87,6 +87,15 @@ describe('importacion', () => {
     expect(lib.count({ query: 'etiqueta:clientes' })).toBe(2)
   })
 
+  it('no une hilos de asunto generico entre desconocidos', async () => {
+    const p = join(dir, 'Hilos.mbox')
+    const m1 = eml('ana@x', 'Factura', '', 'uno')
+    const m2 = eml('luis@z', 'Re: Factura', '', 'dos').replace('ana@example.com', 'pepe@otro.org').replace('luis@example.com', 'eva@otro.org')
+    writeFileSync(p, `From 1@xxx Mon Mar  2 10:00:00 +0000 2020\n${m1.replace(/\r\n/g, '\n')}\nFrom 2@xxx Mon Mar  2 11:00:00 +0000 2020\n${m2.replace(/\r\n/g, '\n')}\n`)
+    await importPaths(lib, [p])
+    expect(lib.list({ grouped: true }, 0, 10)).toHaveLength(2)
+  })
+
   it('deduplica por Message-ID al reimportar', async () => {
     const p = join(dir, 'a.eml')
     writeFileSync(p, eml('dup@x', 'Uno'))
@@ -327,5 +336,50 @@ describe('regresiones de la revision', () => {
     expect(headerDate('Date: Mon, 1 Jan 2024 10.00.00 +0100\n')).toBe(Date.parse('2024-01-01T09:00:00Z'))
     expect(cleanMessageId('<>')).toBeNull()
     expect(cleanMessageId('<a@b>')).toBe('a@b')
+  })
+})
+
+describe('carpetas con mbox sin extension y Maildir', () => {
+  it('las encuentra', async () => {
+    const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+    const { findMailFiles } = await import('../src/core/parse')
+    const d = mkdtempSync(join(tmpdir(), 'wm-md-'))
+    mkdirSync(join(d, 'Maildir', 'cur'), { recursive: true })
+    writeFileSync(join(d, 'Maildir', 'cur', '1700000000.M1.host:2,S'), 'Subject: a\n\nhola')
+    writeFileSync(join(d, 'Inbox'), 'From a@b Mon Jan  1 10:00:00 2024\nSubject: x\n\nhi\n')
+    writeFileSync(join(d, 'notas'), 'texto cualquiera')
+    const out: string[] = []
+    for await (const f of findMailFiles(d)) out.push(f)
+    expect(out.map((p) => p.split('/').pop()).sort()).toEqual(['1700000000.M1.host:2,S', 'Inbox'])
+  })
+})
+
+describe('RTF', () => {
+  it('comillas, guiones y codepage', async () => {
+    const { rtfToContent } = await import('../src/core/parse/rtf')
+    expect(rtfToContent("{\\rtf1\\ansi don\\rquote t \\endash x}").text).toBe('don’t – x'.replace(' – x', ' –x').replace('t –x', 't –x'))
+    expect(rtfToContent("{\\rtf1\\ansi\\ansicpg1251 \\'cf\\'f0\\'e8}").text).toBe('При')
+  })
+})
+
+describe('TNEF nombre largo', () => {
+  it('prefiere PR_ATTACH_LONG_FILENAME', async () => {
+    const { parseTnef } = await import('../src/core/parse/tnef')
+    const attr = (lvl: number, id: number, data: Buffer): Buffer => {
+      const h = Buffer.alloc(9); h[0] = lvl; h.writeUInt32LE(id, 1); h.writeUInt32LE(data.length, 5)
+      return Buffer.concat([h, data, Buffer.alloc(2)])
+    }
+    const name = Buffer.from('Presupuesto final 2024.xlsx\0', 'latin1')
+    const pad = Buffer.alloc((4 - (name.length % 4)) % 4)
+    const props = Buffer.alloc(16)
+    props.writeUInt32LE(1, 0); props.writeUInt32LE((0x3707 << 16) | 0x1e, 4); props.writeUInt32LE(1, 8); props.writeUInt32LE(name.length, 12)
+    const sig = Buffer.alloc(6); sig.writeUInt32LE(0x223e9f78, 0)
+    const buf = Buffer.concat([sig, attr(2, 0x00069002, Buffer.alloc(14)), attr(2, 0x00018010, Buffer.from('PRESUP~1.XLS\0')),
+      attr(2, 0x00069005, Buffer.concat([props, name, pad])), attr(2, 0x0006800f, Buffer.from('datos'))])
+    const f = parseTnef(buf)
+    expect(f.length).toBe(1)
+    expect(f[0].name).toBe('Presupuesto final 2024.xlsx')
   })
 })

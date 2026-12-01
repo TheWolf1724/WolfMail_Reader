@@ -5,6 +5,7 @@ import { IconClip, IconThread } from './Icons'
 import { useT } from '../i18n'
 
 const PAGE = 100
+const MAX_H = 20_000_000 // Chromium limita la altura de un elemento: por encima se escala el desplazamiento
 
 interface Props {
   filter: ListFilter
@@ -89,19 +90,25 @@ export function MessageList({ filter, version, lang, selectedId, onSelect, onOpe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterKey])
 
-  const first = Math.max(0, Math.floor(scrollTop / rowH) - 4)
-  const last = Math.min(total - 1, Math.ceil((scrollTop + viewH) / rowH) + 4)
+  const fullH = total * rowH
+  const innerH = Math.min(fullH, MAX_H)
+  const scale = fullH > MAX_H && innerH > viewH ? (fullH - viewH) / (innerH - viewH) : 1
+  const realTop = scrollTop * scale
+  const first = Math.max(0, Math.floor(realTop / rowH) - 4)
+  const last = Math.min(total - 1, Math.ceil((realTop + viewH) / rowH) + 4)
   for (let p = Math.floor(first / PAGE); p <= Math.floor(Math.max(last, 0) / PAGE); p++) if (total) ensure(p)
 
   const rowAt = (i: number): MessageRow | undefined => pages.current.get(Math.floor(i / PAGE))?.[i % PAGE]
 
   const moveTo = (i: number): void => {
+    if (!total) return
     const n = Math.min(total - 1, Math.max(0, i))
     setActive(n)
     const el = listRef.current
     if (el) {
-      if (n * rowH < el.scrollTop) el.scrollTop = n * rowH
-      else if ((n + 1) * rowH > el.scrollTop + el.clientHeight) el.scrollTop = (n + 1) * rowH - el.clientHeight
+      const rt = el.scrollTop * scale
+      if (n * rowH < rt) el.scrollTop = (n * rowH) / scale
+      else if ((n + 1) * rowH > rt + el.clientHeight) el.scrollTop = ((n + 1) * rowH - el.clientHeight) / scale
     }
     const r = rowAt(n)
     if (r) onSelect(r)
@@ -132,7 +139,7 @@ export function MessageList({ filter, version, lang, selectedId, onSelect, onOpe
   const items: JSX.Element[] = []
   for (let i = first; i <= last; i++) {
     const r = rowAt(i)
-    const top = i * rowH
+    const top = i * rowH - realTop + scrollTop
     if (!r) {
       items.push(<div key={'s' + i} id={'row-' + i} role="option" aria-selected={false} aria-label="..." className="msg-row" style={{ top }}><div className="line"><span className="from" style={{ opacity: 0.4 }}>...</span></div></div>)
       continue
@@ -162,7 +169,7 @@ export function MessageList({ filter, version, lang, selectedId, onSelect, onOpe
       {total === 0 ? (
         <div className="empty" role="status">{filter.query ? t('Ningún resultado') : t('No hay mensajes')}</div>
       ) : (
-        <div className="list-inner" style={{ height: total * rowH }}>{items}</div>
+        <div className="list-inner" style={{ height: innerH }}>{items}</div>
       )}
     </div>
   )

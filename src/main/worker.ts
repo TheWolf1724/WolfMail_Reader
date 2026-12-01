@@ -16,8 +16,9 @@ const send = (p: ImportProgress): void => port.postMessage({ type: 'progress', p
 port.on('message', async ({ data }) => {
   if (data.type === 'cancel') { ac?.abort(); return }
   ac = new AbortController()
-  const lib = new Library(data.dir)
+  let lib: Library | null = null
   try {
+    lib = new Library(data.dir)
     const r = data.type === 'import'
       ? await importPaths(lib, data.paths, { jobId: data.jobId, signal: ac.signal, onProgress: send })
       : await syncImap(lib, data.account, { jobId: data.jobId, signal: ac.signal, onProgress: send })
@@ -25,7 +26,7 @@ port.on('message', async ({ data }) => {
   } catch (e) {
     port.postMessage({ type: 'done', result: { jobId: data.jobId, file: '', phase: 'error', processed: 0, added: 0, duplicates: 0, failed: 1, message: (e as Error).message } })
   } finally {
-    lib.close()
+    try { lib?.close() } catch { /* nada */ }
     ac = null
   }
 })

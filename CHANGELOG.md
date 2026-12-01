@@ -1,5 +1,21 @@
 # Registro de cambios
 
+## 0.7.0 - 2026-12-01
+- Conversaciones: ya no se unen mensajes de asunto generico entre personas sin relacion, y un mensaje que enlaza dos hilos los fusiona.
+- Los contadores de no leidos de las carpetas bajan al leer, y al abrir una conversacion se marcan leidos todos los mensajes desplegados.
+- Importar una carpeta ahora encuentra buzones mbox sin extension (Thunderbird) y Maildir.
+- Listas de mas de 460.000 mensajes: se puede llegar al final con el raton (desplazamiento escalado).
+- Una carpeta IMAP con error ya no detiene la sincronizacion de las demas; un mensaje sin contenido se reintenta en la siguiente.
+- Un fallo al abrir la biblioteca en la importacion ya no deja la app diciendo "importacion en curso".
+- Buscar texto sin terminos validos ("???", "es:leido") ya no devuelve todos los mensajes.
+- RTF: comillas, guiones y espacios duros correctos; respeta la pagina de codigos (cirilico, etc.).
+- TNEF (winmail.dat): se usa el nombre largo del adjunto, no el 8.3.
+- Cuerpo HTML: el recuadro encoge al reducir contenido, funcionan los enlaces internos (#ancla) y las URL con parentesis.
+- Teclado: el boton de quitar origen ya responde a Enter/Espacio; el arbol de carpetas conserva el foco al plegar y las carpetas plegadas no se comparten entre origenes.
+- Interfaz completa en ingles (dialogos, ayuda, cuentas) y documento de impresion en el idioma elegido.
+- Un .eml/.msg de mas de 512 MB se rechaza en vez de agotar la memoria; las citas con formato no llevan fondos remotos.
+- Las carpetas padre existen en el arbol aunque no tengan correos propios.
+
 ## 0.6.1 - 2026-12-01
 Seguridad:
 - Fuses de Electron: sin RunAsNode ni --inspect en el binario empaquetado, y solo se carga la app desde el asar.
