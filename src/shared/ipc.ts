@@ -62,7 +62,7 @@ export interface WolfApi {
   onMenu(cb: (action: string) => void): () => void
 
   saveAttachment(id: number): Promise<string | null>
-  openAttachment(id: number): Promise<'opened' | 'blocked' | 'error'>
+  openAttachment(id: number): Promise<'opened' | 'imported' | 'busy' | 'blocked' | 'error'>
   openExternal(url: string): Promise<boolean>
   exportPdf(messageId: number): Promise<string | null>
   /** Segundo paso de responder/reenviar: copia la cita al portapapeles y abre el programa de correo. */

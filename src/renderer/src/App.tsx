@@ -313,10 +313,12 @@ export function App(): JSX.Element {
           onYes={async () => {
             const a = modal.a; setModal(null)
             const r = await window.wolf.openAttachment(a.id)
-            if (r === 'blocked') notify(t('Este tipo de archivo puede ser peligroso y no se abre. Puede guardarlo.'))
+            if (r === 'imported') notify(t('Mensaje adjunto abierto: búsquelo en la lista de orígenes.'))
+            else if (r === 'busy') notify(t('Hay una importación en curso. Inténtelo cuando termine.'))
+            else if (r === 'blocked') notify(t('Este tipo de archivo puede ser peligroso y no se abre. Puede guardarlo.'))
             else if (r === 'error') notify(t('No se pudo abrir el adjunto. Puede guardarlo.'))
           }}
-          body={<><p>{t('Los adjuntos pueden contener software malicioso. Ábralo solo si confía en el remitente.')}</p><p><strong>{modal.a.name}</strong></p></>} />
+          body={<><p>{/\.(msg|eml)$/i.test(modal.a.name) ? t('Se abrirá como un mensaje dentro de WolfMail; no se ejecuta nada.') : t('Los adjuntos pueden contener software malicioso. Ábralo solo si confía en el remitente.')}</p><p><strong>{modal.a.name}</strong></p></>} />
       )}
       {modal?.kind === 'remove' && (
         <ConfirmDialog title={t('Quitar origen')} confirm={t('Quitar')} danger onNo={() => setModal(null)}

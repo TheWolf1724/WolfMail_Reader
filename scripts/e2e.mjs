@@ -14,7 +14,9 @@ writeFileSync(eml, [
   '<script>document.title="HACKEADO"</script><form action="https://evil.example"><input name=a></form>', ''
 ].join('\r\n'))
 
-const app = await launch()
+const inner = ['Message-ID: <inner@x>', 'From: Luis <luis@example.com>', 'To: ana@example.com', 'Subject: Mensaje interior', 'Date: Tue, 03 Mar 2020 10:00:00 +0000', 'Content-Type: text/plain', '', 'Texto del mensaje adjunto.', ''].join('\r\n')
+writeFileSync(join(out, 'outer.eml'), ['Message-ID: <outer@x>', 'From: Ana <ana@example.com>', 'To: luis@example.com', 'Subject: Mensaje con adjunto eml', 'Date: Tue, 03 Mar 2020 09:00:00 +0000', 'MIME-Version: 1.0', 'Content-Type: multipart/mixed; boundary=B', '', '--B', 'Content-Type: text/plain', '', 'Mira el adjunto', '--B', 'Content-Type: message/rfc822; name="interior.eml"', 'Content-Disposition: attachment; filename="interior.eml"', '', inner, '--B--', ''].join('\r\n'))
+const app = await launch({ env: { WOLFMAIL_NO_OPEN: join(out, 'nunca-abrir.json') } })
 const results = []
 const check = (name, ok, extra = '') => { results.push({ name, ok }); console.log(ok ? 'OK   ' : 'FALLO', name, extra) }
 const call = (expr) => app.evaluate(`(async()=>{${expr}})()`)
@@ -42,6 +44,15 @@ try {
   await app.sleep(800)
   check('importacion de msg + eml + pst', await call(`return (await window.wolf.stats()).messages`) === 73)
   await app.shot(join(out, '02-lista.png'))
+
+  // Abrir un mensaje adjunto (.eml) dentro de la propia aplicacion.
+  await call(`return window.wolf.startImport(['${join(out, 'outer.eml')}'])`)
+  for (let i = 0; i < 20; i++) { await app.sleep(300); if (await call(`return (await window.wolf.stats()).messages >= 74`)) break }
+  const attId = await call(`const l = await window.wolf.list({ query: 'asunto:"adjunto eml"' }, 0, 5); const m = await window.wolf.getMessage(l[0].id); return m.attachments.find(a => /interior/.test(a.name))?.id ?? null`)
+  check('el adjunto .eml aparece', attId !== null)
+  check('abrir el adjunto .eml lo importa', await call(`return await window.wolf.openAttachment(${attId})`) === 'imported')
+  for (let i = 0; i < 20; i++) { await app.sleep(300); if (await call(`return (await window.wolf.stats()).messages >= 75`)) break }
+  check('el mensaje adjunto es legible', await call(`return (await window.wolf.list({ query: 'interior' }, 0, 5)).length`) >= 1)
 
   // Teclado: foco a la lista y navegacion.
   await call(`document.querySelector('[role=listbox]').focus()`)

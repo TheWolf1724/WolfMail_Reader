@@ -1,3 +1,4 @@
+import { mimeFromName, parseTnef } from './tnef'
 import { simpleParser, type AddressObject, type ParsedMail } from 'mailparser'
 import type { Address, NormalizedAttachment, NormalizedMessage } from '../types'
 import { parseReferences } from '../threading'
@@ -74,6 +75,14 @@ export async function parseRfc822(raw: Buffer, opts: ParseOptions, extra?: Parti
     inline: a.contentDisposition === 'inline' || (!!a.cid && a.related === true),
     data: a.content
   }))
+  // winmail.dat (TNEF): se sustituye por los adjuntos reales que contiene.
+  for (let i = attachments.length - 1; i >= 0; i--) {
+    const a = attachments[i]
+    if (!/^winmail\.dat$/i.test(a.name) && !/ms-tnef/i.test(a.mime)) continue
+    const inner = parseTnef(Buffer.from(a.data))
+    if (!inner.length) continue
+    attachments.splice(i, 1, ...inner.map((f) => ({ name: f.name, mime: mimeFromName(f.name), size: f.data.length, cid: null, inline: false, data: f.data })))
+  }
   const from = flattenAddresses(p.from)[0] ?? null
   return {
     messageId: p.messageId ?? null,
