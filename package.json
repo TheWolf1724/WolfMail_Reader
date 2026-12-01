@@ -16,7 +16,8 @@
     "dist:win": "npm run build && electron-builder --win",
     "dist": "npm run build && electron-builder --linux --win",
     "test:e2e": "xvfb-run -a node scripts/e2e.mjs",
-    "test:xss": "xvfb-run -a node scripts/xss.mjs"
+    "test:xss": "xvfb-run -a node scripts/xss.mjs",
+    "test:pkg": "node scripts/smoke-pkg.mjs"
   },
   "devDependencies": {
     "@types/mailparser": "^3.9.0",
