@@ -26,3 +26,7 @@ Ultima actualizacion: 2026-11-25 (v0.4.0 publicada; releases en GitHub: 0.4.0 y 
 - Revision de accesibilidad con lector de pantalla real.
 - Firma de codigo de los .exe (requiere certificado de pago): hoy sin firmar.
 - Ideas: .olm, etiquetas locales.
+
+
+## 2026-12-01 (0.7.1)
+Rondas de auditoria de seguridad y 2 de bugs con agentes: arreglado casi todo. Pendiente aceptado: lista de rutas autorizadas en startImport (solo explotable con renderer comprometido), limites de tamano en mbox por mensaje, firmar .exe (de pago), probar IMAP/OAuth real, pegar la cita en Gmail real.
