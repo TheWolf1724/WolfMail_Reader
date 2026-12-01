@@ -27,3 +27,7 @@ Lector de correo de solo lectura (msg, eml, mbox, pst, ost; cuentas IMAP Google/
 - `ready-to-show` puede no llegar en entornos sin aceleración: la ventana se muestra también tras `did-finish-load`.
 - Bajo Xvfb las capturas se piden al proceso principal por el inspector (`--inspect=9339`), no por CDP.
 - Modo portable: carpeta `WolfMailData` junto al ejecutable, `portable.flag` o `--portable`.
+
+## Antes de publicar
+- `xvfb-run -a node scripts/smoke-pkg.mjs release/WolfMail-X.Y.Z-linux-portable.AppImage` (arranca el paquete real y comprueba que la interfaz carga). Obligatorio: un fuse mal puesto ya dejo 3 versiones con la ventana en blanco.
+- Subir a la release tambien `latest.yml`, `latest-linux.yml` y el `.blockmap` del setup (el actualizador los necesita).
