@@ -11,7 +11,7 @@ export function ConfirmDialog({ title, body, confirm, danger, onYes, onNo }: {
   const t = useT()
   return (
     <Dialog title={title} onClose={onNo} width={520}
-      footer={<><button className="btn" onClick={onNo} autoFocus>{t('Cancelar')}</button><button className={'btn ' + (danger ? 'danger' : 'primary')} onClick={onYes}>{confirm}</button></>}>
+      footer={<><button className="btn" onClick={onNo} data-autofocus>{t('Cancelar')}</button><button className={'btn ' + (danger ? 'danger' : 'primary')} onClick={onYes}>{confirm}</button></>}>
       {body}
     </Dialog>
   )

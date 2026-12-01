@@ -32,7 +32,7 @@ export function runOAuth(provider: Provider, clientId: string, clientSecret: str
       }
       try {
         const port = (server!.address() as { port: number }).port
-        const t = await exchangeCode(provider, clientId, clientSecret, code, `http://127.0.0.1:${port}/callback`, pkce.verifier)
+        const t = await exchangeCode(provider, clientId, clientSecret, code, `http://localhost:${port}/callback`, pkce.verifier)
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(page('Cuenta autorizada. Ya puede volver a WolfMail y cerrar esta pestana.'))
         finish(null, t)
       } catch (e) {
@@ -43,7 +43,7 @@ export function runOAuth(provider: Provider, clientId: string, clientSecret: str
     server.on('error', (e) => finish(e))
     server.listen(0, '127.0.0.1', () => {
       const port = (server!.address() as { port: number }).port
-      void shell.openExternal(buildAuthUrl(provider, clientId, `http://127.0.0.1:${port}/callback`, pkce, loginHint || undefined))
+      void shell.openExternal(buildAuthUrl(provider, clientId, `http://localhost:${port}/callback`, pkce, loginHint || undefined))
     })
   })
 }
