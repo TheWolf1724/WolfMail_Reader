@@ -2,6 +2,7 @@
 import { createContext, useContext } from 'react'
 
 const EN: Record<string, string> = {
+  'No se pudo iniciar la actualización.': 'Could not start the update.',
   "Buscando actualizaciones...": "Checking for updates...",
   "WolfMail está actualizado.": "WolfMail is up to date.",
   "Hay una versión nueva": "A new version is available",
