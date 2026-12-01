@@ -118,6 +118,11 @@ export class Library {
   }
 
   removeSource(id: number): void {
+    this.transaction(() => this.removeSourceRows(id))
+    this.folderCache.clear()
+  }
+
+  private removeSourceRows(id: number): void {
     const hashes = this.db
       .prepare('SELECT DISTINCT a.hash FROM attachments a JOIN messages m ON m.id = a.message_id WHERE m.source_id = ?')
       .all(id) as Row[]
@@ -170,6 +175,8 @@ export class Library {
     let id: number
     if (row) id = Number(row.id)
     else {
+      // Los ancestros tambien existen como carpeta, para que el arbol se pueda plegar y mostrar completo.
+      if (parts.length > 1) this.ensureFolder(sourceId, parts.slice(0, -1).join('/'))
       const r = this.db
         .prepare('INSERT INTO folders (source_id, path, name, depth) VALUES (?,?,?,?)')
         .run(sourceId, p, parts[parts.length - 1], parts.length - 1)
@@ -222,18 +229,33 @@ export class Library {
     let thread: string | null = null
     if (ids.length) {
       const q = this.db.prepare('SELECT thread_id FROM msg_refs WHERE source_id = ? AND message_id = ? LIMIT 1')
+      const found: string[] = []
       for (const id of ids) {
         const r = q.get(sourceId, id) as Row | undefined
-        if (r) { thread = String(r.thread_id); break }
+        if (r && !found.includes(String(r.thread_id))) found.push(String(r.thread_id))
+      }
+      if (found.length) {
+        thread = found[0]
+        // Un mensaje que une dos hilos conocidos los fusiona en uno solo.
+        for (const other of found.slice(1)) {
+          this.db.prepare('UPDATE messages SET thread_id = ? WHERE source_id = ? AND thread_id = ?').run(thread, sourceId, other)
+          this.db.prepare('UPDATE msg_refs SET thread_id = ? WHERE source_id = ? AND thread_id = ?').run(thread, sourceId, other)
+        }
       }
     }
     if (!thread) {
       // Mismo asunto normalizado y fecha cercana (30 dias): evita hilos partidos por clientes que no ponen References.
       const norm = normalizeSubject(m.subject)
       if (norm && m.date !== null && (m.inReplyTo || m.references.length || /^\s*(re|rv|fwd?|enc)\s*:/i.test(m.subject))) {
-        const r = this.db
-          .prepare('SELECT thread_id FROM messages WHERE source_id = ? AND subject_norm = ? AND date BETWEEN ? AND ? ORDER BY date LIMIT 1')
-          .get(sourceId, norm, m.date - 30 * 864e5, m.date + 30 * 864e5) as Row | undefined
+        // Exige algun participante en comun: asuntos genericos ("Factura") de gente distinta no son la misma conversacion.
+        const me = (m.from?.email ?? '').toLowerCase()
+        const others = [...m.to, ...m.cc].map((a) => a.email.toLowerCase()).filter(Boolean)
+        const likeMe = '%' + me.replace(/[\\%_]/g, '\\$&') + '%'
+        const r = me ? this.db
+          .prepare(`SELECT thread_id FROM messages WHERE source_id = ? AND subject_norm = ? AND date BETWEEN ? AND ?
+                    AND (lower(from_email) = ? OR lower(from_email) IN (${others.map(() => '?').join(',') || "''"}) OR lower(to_text) LIKE ? ESCAPE '\\' OR lower(cc_text) LIKE ? ESCAPE '\\')
+                    ORDER BY ABS(date - ?) LIMIT 1`)
+          .get(sourceId, norm, m.date - 30 * 864e5, m.date + 30 * 864e5, me, ...others, likeMe, likeMe, m.date) as Row | undefined : undefined
         if (r) thread = String(r.thread_id)
       }
     }

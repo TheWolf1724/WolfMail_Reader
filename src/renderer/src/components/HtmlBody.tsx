@@ -42,7 +42,18 @@ export function hasRemoteContent(clean: string): boolean {
   return REMOTE.test(noLinks)
 }
 
-const LINKIFY = /\bhttps?:\/\/[^\s<>"')\]]+/g
+const LINKIFY = /\bhttps?:\/\/[^\s<>"']+/g
+
+/** Quita la puntuacion final y los cierres ")" o "]" que no tienen su apertura dentro de la URL. */
+function trimUrl(u: string): string {
+  for (;;) {
+    const c = u[u.length - 1]
+    if (c && '.,;:!?'.includes(c)) { u = u.slice(0, -1); continue }
+    if (c === ')' && (u.match(/\(/g)?.length ?? 0) < (u.match(/\)/g)?.length ?? 0)) { u = u.slice(0, -1); continue }
+    if (c === ']' && (u.match(/\[/g)?.length ?? 0) < (u.match(/\]/g)?.length ?? 0)) { u = u.slice(0, -1); continue }
+    return u
+  }
+}
 
 export function PlainText({ text, onLink }: { text: string; onLink: (u: string) => void }): JSX.Element {
   const parts: (string | JSX.Element)[] = []
@@ -51,7 +62,7 @@ export function PlainText({ text, onLink }: { text: string; onLink: (u: string) 
   LINKIFY.lastIndex = 0
   while ((m = LINKIFY.exec(text))) {
     if (m.index > last) parts.push(text.slice(last, m.index))
-    const url = m[0].replace(/[.,;:!?]+$/, '')
+    const url = trimUrl(m[0])
     parts.push(<a key={m.index} href={url} onClick={(e) => { e.preventDefault(); onLink(url) }}>{url}</a>)
     last = m.index + url.length
     LINKIFY.lastIndex = last
@@ -87,7 +98,7 @@ img{max-width:100%;height:auto}table{max-width:100%}a{color:#0b5cad}blockquote{m
     const onLoad = (): void => {
       const d = f.contentDocument
       if (!d) return
-      const measure = (): void => setHeight(Math.max(60, d.documentElement.scrollHeight))
+      const measure = (): void => setHeight(Math.max(60, Math.ceil(d.documentElement.getBoundingClientRect().height)))
       measure()
       ro = new ResizeObserver(measure)
       ro.observe(d.documentElement)
@@ -97,6 +108,12 @@ img{max-width:100%;height:auto}table{max-width:100%}a{color:#0b5cad}blockquote{m
         e.preventDefault()
         const href = a.getAttribute('href') ?? ''
         if (/^(https?:|mailto:)/i.test(href)) onLink(href)
+        else if (href.startsWith('#') && href.length > 1) {
+          let id = href.slice(1)
+          try { id = decodeURIComponent(id) } catch { /* se usa tal cual */ }
+          const target = d.getElementById(id) ?? d.getElementsByName(id)[0]
+          target?.scrollIntoView({ block: 'start' })
+        }
       })
     }
     f.addEventListener('load', onLoad)

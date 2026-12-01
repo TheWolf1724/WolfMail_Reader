@@ -17,15 +17,29 @@ const SKIP_GROUPS = /^\\(fonttbl|colortbl|stylesheet|info|pict|object|latentstyl
 
 const WIN1252 = new TextDecoder('windows-1252')
 
-function decodeWin1252Byte(b: number): string {
-  return Number.isNaN(b) ? '' : WIN1252.decode(Uint8Array.of(b))
+const decoders = new Map<number, TextDecoder>()
+function decodeByte(b: number, cp: number): string {
+  if (Number.isNaN(b)) return ''
+  let d = decoders.get(cp)
+  if (!d) {
+    try { d = new TextDecoder(cp === 65001 ? 'utf-8' : cp === 932 ? 'shift_jis' : cp === 936 ? 'gbk' : cp === 949 ? 'euc-kr' : cp === 950 ? 'big5' : 'windows-' + cp) } catch { d = WIN1252 }
+    decoders.set(cp, d)
+  }
+  return d.decode(Uint8Array.of(b))
+}
+
+const SYMBOLS: Record<string, string> = {
+  lquote: '\u2018', rquote: '\u2019', ldblquote: '\u201c', rdblquote: '\u201d', endash: '\u2013', emdash: '\u2014',
+  bullet: '\u2022', enspace: ' ', emspace: ' ', qmspace: ' '
 }
 
 /** Convierte RTF a texto plano o, si lleva HTML encapsulado (\fromhtml), a HTML. */
 export function rtfToContent(rtf: string): { text: string; html: string | null } {
   const fromHtml = /\\fromhtml/.test(rtf.slice(0, 2000))
   const out: string[] = []
-  const stack: { skip: boolean; htmlrtf: boolean }[] = []
+  const stack: { skip: boolean; htmlrtf: boolean; uc: number }[] = []
+  const cpm = /\\ansicpg(\d+)/.exec(rtf.slice(0, 3000))
+  const cp = cpm ? parseInt(cpm[1], 10) : 1252
   let skip = false
   let htmlrtf = false
   let uc = 1
@@ -34,7 +48,7 @@ export function rtfToContent(rtf: string): { text: string; html: string | null }
   while (i < n) {
     const c = rtf[i]
     if (c === '{') {
-      stack.push({ skip, htmlrtf })
+      stack.push({ skip, htmlrtf, uc })
       i++
       // {\*\htmltag ...} en RTF encapsulado: su contenido es HTML real.
       if (fromHtml && rtf.startsWith('\\*\\htmltag', i)) {
@@ -46,7 +60,7 @@ export function rtfToContent(rtf: string): { text: string; html: string | null }
     }
     if (c === '}') {
       const s = stack.pop()
-      if (s) { skip = s.skip; htmlrtf = s.htmlrtf }
+      if (s) { skip = s.skip; htmlrtf = s.htmlrtf; uc = s.uc }
       i++
       continue
     }
@@ -54,12 +68,17 @@ export function rtfToContent(rtf: string): { text: string; html: string | null }
       const next = rtf[i + 1]
       if (next === "'") {
         const hex = rtf.slice(i + 2, i + 4)
-        if (!skip && !(fromHtml && htmlrtf)) out.push(decodeWin1252Byte(parseInt(hex, 16)))
+        if (!skip && !(fromHtml && htmlrtf)) out.push(decodeByte(parseInt(hex, 16), cp))
         i += 4
         continue
       }
       if (next === '\\' || next === '{' || next === '}') {
         if (!skip && !(fromHtml && htmlrtf)) out.push(next)
+        i += 2
+        continue
+      }
+      if (next === '~' || next === '_' || next === '-') {
+        if (!skip && !(fromHtml && htmlrtf)) out.push(next === '~' ? '\u00a0' : next === '_' ? '-' : '')
         i += 2
         continue
       }
@@ -72,6 +91,7 @@ export function rtfToContent(rtf: string): { text: string; html: string | null }
       else if (word === 'htmlrtf') htmlrtf = arg !== 0
       else if (!skip && !(fromHtml && htmlrtf)) {
         if (word === 'par' || word === 'line') out.push(fromHtml ? '' : '\n')
+        else if (SYMBOLS[word] !== undefined) out.push(SYMBOLS[word])
         else if (word === 'tab') out.push(fromHtml ? '' : '\t')
         else if (word === 'u' && arg !== null) {
           out.push(String.fromCodePoint(Math.min(Math.max(arg < 0 ? arg + 65536 : arg, 0), 0x10ffff)))

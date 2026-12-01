@@ -37,10 +37,10 @@ export function Sidebar({ sources, folders, scope, totalMessages, onSelect, onRe
     })
   }
 
-  const visibleFolders = (list: FolderInfo[]): FolderInfo[] => {
+  const visibleFolders = (sid: number, list: FolderInfo[]): FolderInfo[] => {
     const out: FolderInfo[] = []
     for (const f of list) {
-      const hidden = [...collapsedFolders].some((c) => f.path.startsWith(c + '/'))
+      const hidden = [...collapsedFolders].some((c) => c.startsWith(sid + ':') && f.path.startsWith(c.slice(String(sid).length + 1) + '/'))
       if (!hidden) out.push(f)
     }
     return out
@@ -59,8 +59,8 @@ export function Sidebar({ sources, folders, scope, totalMessages, onSelect, onRe
         items[n].focus()
       }}>
         <li role="none">
-          <div role="treeitem" aria-selected={!scope.sourceId} aria-level={1} tabIndex={!scope.sourceId || (!!scope.folderId && !open.has(scope.sourceId)) ? 0 : -1} className="tree-item"
-            onClick={() => onSelect({})} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect({}) } }}>
+          <div role="treeitem" aria-selected={!scope.sourceId} aria-level={1} tabIndex={!scope.sourceId ? 0 : -1} className="tree-item"
+            onClick={() => onSelect({})} onKeyDown={(e) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect({}) } }}>
             <IconMail /><span className="name">{t('Todos los correos')}</span><span className="count">{totalMessages.toLocaleString()}</span>
           </div>
         </li>
@@ -69,11 +69,19 @@ export function Sidebar({ sources, folders, scope, totalMessages, onSelect, onRe
           const all = folders[s.id] ?? []
           // Un fichero suelto (.eml/.msg) no tiene jerarquia: no se muestra su carpeta artificial.
           const fl = (s.kind === 'eml' || s.kind === 'msg') && all.length <= 1 ? [] : all
+          const shown = expanded ? visibleFolders(s.id, fl) : []
+          // Foco rodante: el elemento elegido, o (si esta oculto por un pliegue) el ancestro visible mas cercano, o el origen.
+          const sel = scope.sourceId === s.id && scope.folderId ? fl.find((f) => f.id === scope.folderId) : undefined
+          const rover = sel
+            ? shown.find((f) => f.id === sel.id) ?? [...shown].reverse().find((f) => sel.path.startsWith(f.path + '/'))
+            : undefined
+          const sourceRoves = scope.sourceId === s.id && !rover
           return (
             <li role="none" key={s.id}>
-              <div role="treeitem" aria-level={1} aria-expanded={expanded} aria-selected={scope.sourceId === s.id && !scope.folderId} tabIndex={scope.sourceId === s.id && !scope.folderId ? 0 : -1}
+              <div role="treeitem" aria-level={1} aria-expanded={expanded} aria-selected={scope.sourceId === s.id && !scope.folderId} tabIndex={sourceRoves ? 0 : -1}
                 className="tree-item" onClick={() => onSelect({ sourceId: s.id })}
                 onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget) return
                   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect({ sourceId: s.id }) }
                   if (e.key === 'ArrowRight' && !expanded) toggle(s.id)
                   if (e.key === 'ArrowLeft' && expanded) toggle(s.id)
@@ -86,18 +94,20 @@ export function Sidebar({ sources, folders, scope, totalMessages, onSelect, onRe
               </div>
               {expanded && (
                 <ul role="group">
-                  {visibleFolders(fl).map((f) => {
+                  {shown.map((f) => {
                     const hasChildren = fl.some((o) => o.path.startsWith(f.path + '/'))
-                    const collapsed = collapsedFolders.has(f.path)
+                    const ckey = s.id + ':' + f.path
+                    const collapsed = collapsedFolders.has(ckey)
                     return (
                       <li role="none" key={f.id}>
                         <div role="treeitem" aria-level={f.depth + 2} aria-selected={scope.folderId === f.id} aria-expanded={hasChildren ? !collapsed : undefined}
-                          tabIndex={scope.folderId === f.id ? 0 : -1} className="tree-item" style={{ paddingLeft: 8 + (f.depth + 1) * 16 }}
+                          tabIndex={rover?.id === f.id ? 0 : -1} className="tree-item" style={{ paddingLeft: 8 + (f.depth + 1) * 16 }}
                           onClick={() => onSelect({ sourceId: s.id, folderId: f.id })}
                           onKeyDown={(e) => {
+                            if (e.target !== e.currentTarget) return
                             if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect({ sourceId: s.id, folderId: f.id }) }
                             if (hasChildren && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
-                              setCollapsedFolders((c) => { const n = new Set(c); if (e.key === 'ArrowLeft') n.add(f.path); else n.delete(f.path); return n })
+                              setCollapsedFolders((c) => { const n = new Set(c); if (e.key === 'ArrowLeft') n.add(ckey); else n.delete(ckey); return n })
                             }
                           }}>
                           <IconFolder />

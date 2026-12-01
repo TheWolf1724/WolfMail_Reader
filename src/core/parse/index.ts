@@ -13,6 +13,11 @@ export const SUPPORTED_EXTENSIONS = ['.eml', '.emlx', '.msg', '.oft', '.mbox', '
 
 const CFB_MAGIC = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]
 
+/** Fichero dentro de cur/ o new/ (Maildir): un mensaje RFC 822 sin extension fiable. */
+function isMaildirFile(path: string): boolean {
+  return /^(cur|new)$/i.test(basename(dirname(path)))
+}
+
 /** Detecta el formato por contenido (firma) y, si no basta, por extension. */
 export async function detectKind(path: string): Promise<Exclude<SourceKind, 'folder' | 'imap'> | null> {
   const ext = extname(path).toLowerCase()
@@ -29,6 +34,7 @@ export async function detectKind(path: string): Promise<Exclude<SourceKind, 'fol
   }
   if (ext === '.eml' || ext === '.emlx') return 'eml'
   if (ext === '.mbox' || ext === '.mbx') return 'mbox'
+  if (isMaildirFile(path)) return 'eml'
   // .msg y .pst exigen su firma binaria: una extension sin firma es un fichero danado o de otro tipo.
   return null
 }
@@ -53,7 +59,13 @@ export async function* findMailFiles(dir: string): AsyncGenerator<string> {
   for (const e of entries) {
     const p = join(dir, e.name)
     if (e.isDirectory()) yield* findMailFiles(p)
-    else if (e.isFile() && (SUPPORTED_EXTENSIONS as readonly string[]).includes(extname(e.name).toLowerCase())) yield p
+    else if (!e.isFile()) continue
+    else if ((SUPPORTED_EXTENSIONS as readonly string[]).includes(extname(e.name).toLowerCase())) yield p
+    else if (isMaildirFile(p) && !e.name.startsWith('.')) yield p
+    else if (!extname(e.name) && !e.name.startsWith('.')) {
+      // Buzones de Thunderbird y similares: mbox sin extension, reconocidos por su firma.
+      try { if ((await detectKind(p)) === 'mbox') yield p } catch { /* ilegible */ }
+    }
   }
 }
 

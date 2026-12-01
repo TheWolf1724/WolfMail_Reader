@@ -12,6 +12,7 @@ export interface ImportOptions {
 
 const BATCH = 100
 /** Tope de bytes de adjuntos acumulados antes de guardar un lote (evita agotar la memoria). */
+const MAX_SINGLE_FILE = 512 * 1024 * 1024 // un .eml/.msg mayor se rechaza: se leeria entero en memoria
 const BATCH_BYTES = 48 * 1024 * 1024
 
 function folderFor(file: string, root: string | null, kind: string): string {
@@ -64,6 +65,10 @@ export async function importPaths(lib: Library, paths: string[], opts: ImportOpt
       tick(true)
       const kind = await detectKind(file).catch(() => null)
       if (!kind) { state.failed++; continue }
+      if (kind === 'eml' || kind === 'msg') {
+        const size = await stat(file).then((s) => s.size).catch(() => 0)
+        if (size > MAX_SINGLE_FILE) { state.failed++; state.message = `${basename(file)} es demasiado grande (${Math.round(size / 1048576)} MB)`; continue }
+      }
       const gen = parseFile(file, { defaultFolder: folderFor(file, isDir ? p : null, kind), signal: opts.signal })
       let pending: NormalizedMessage[] = []
       let pendingBytes = 0

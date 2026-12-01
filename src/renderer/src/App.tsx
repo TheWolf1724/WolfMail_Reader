@@ -59,6 +59,19 @@ export function App(): JSX.Element {
     setVersion((v) => v + 1)
   }, [])
 
+  const folderTimer = useRef<number | undefined>(undefined)
+  const refreshFolders = useCallback(() => {
+    window.clearTimeout(folderTimer.current)
+    folderTimer.current = window.setTimeout(() => {
+      void (async () => {
+        const s = await window.wolf.listSources()
+        const f: Record<number, FolderInfo[]> = {}
+        await Promise.all(s.map(async (x) => { f[x.id] = await window.wolf.listFolders(x.id) }))
+        setFolders(f)
+      })().catch(() => undefined)
+    }, 400)
+  }, [])
+
   useEffect(() => {
     void window.wolf.getSettings().then(setSettings)
     void window.wolf.appInfo().then(setInfo)
@@ -294,7 +307,7 @@ export function App(): JSX.Element {
               aria-valuenow={bottom ? widths.listH : widths.list} tabIndex={0} onPointerDown={(e) => startDrag(bottom ? 'listH' : 'list', e)} onKeyDown={splitKey(bottom ? 'listH' : 'list')} />}
             <main className="pane reader-pane" aria-label={t('Lectura del mensaje')}>
               <Reader row={selected} lang={lang} fontScale={settings.fontScale} allowRemoteAlways={false} neverRemote={settings.loadRemoteImages === 'never'} narrow={narrow}
-                onRead={(id) => setReadIds((s) => new Set(s).add(id))} onBack={() => setReadMode(false)} onLink={askLink} onHeaders={(m) => setModal({ kind: 'headers', m })}
+                onRead={(id) => { setReadIds((s) => new Set(s).add(id)); refreshFolders() }} onBack={() => setReadMode(false)} onLink={askLink} onHeaders={(m) => setModal({ kind: 'headers', m })}
                 onNotify={notify} onAskOpen={(a) => setModal({ kind: 'attachment', a })} />
             </main>
           </div>

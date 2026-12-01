@@ -59,6 +59,7 @@ export async function syncImap(lib: Library, acc: ImapAccount, opts: SyncOptions
     const boxes = orderMailboxes(await client.list())
     for (const box of boxes) {
       if (opts.signal?.aborted) break
+      try {
       const delim = (box as { delimiter?: string }).delimiter
       const folderPath = delim && delim !== '/' ? box.path.split(delim).join('/') : box.path
       const lock = await client.getMailboxLock(box.path, { readOnly: true })
@@ -82,7 +83,7 @@ export async function syncImap(lib: Library, acc: ImapAccount, opts: SyncOptions
           const parsed: Awaited<ReturnType<typeof parseRfc822>>[] = []
           for await (const msg of client.fetch(chunk.join(','), { uid: true, source: true, flags: true }, { uid: true })) {
             try {
-              if (!msg.source) continue
+              if (!msg.source) { state.failed++; if (!stuckAt) stuckAt = msg.uid; continue }
               parsed.push(await parseRfc822(msg.source, { defaultFolder: folderPath }, { unread: !msg.flags?.has('\\Seen'), folder: folderPath }))
             } catch { state.failed++; if (!stuckAt) stuckAt = msg.uid }
             state.processed++
@@ -104,6 +105,11 @@ export async function syncImap(lib: Library, acc: ImapAccount, opts: SyncOptions
         }
       } finally {
         lock.release()
+      }
+      } catch (e) {
+        if (!client.usable) throw e
+        state.failed++
+        state.message = `${box.path}: ${(e as Error).message}`
       }
     }
     state.phase = opts.signal?.aborted ? 'cancelado' : 'terminado'

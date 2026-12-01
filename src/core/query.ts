@@ -18,6 +18,8 @@ export interface ParsedQuery {
   after: number | null
   hasAttachment: boolean
   unread: boolean
+  /** Habia texto de busqueda pero ninguna parte se pudo interpretar: no debe devolver todo. */
+  nothing?: boolean
 }
 
 const OPERATORS = new Set([
@@ -90,6 +92,9 @@ export function parseQuery(input: string): ParsedQuery {
     if (neg) q.ftsNot.push(expr)
     else q.fts.push(expr)
   }
+  const any = q.fts.length || q.ftsNot.length || q.from.length || q.to.length || q.subject.length || q.attachment.length || q.folder.length ||
+    q.label.length || Object.values(q.not).some((a) => a.length) || q.before !== null || q.after !== null || q.hasAttachment || q.unread
+  if (input.trim() && !any) q.nothing = true
   return q
 }
 
@@ -155,5 +160,6 @@ export function queryToSql(q: ParsedQuery): SqlPart {
   if (q.after !== null) { where.push('m.date >= ?'); params.push(q.after) }
   if (q.hasAttachment) where.push('m.has_attachments = 1')
   if (q.unread) where.push('m.unread = 1')
+  if (q.nothing) where.push('0')
   return { where, params }
 }

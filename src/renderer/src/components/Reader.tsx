@@ -43,7 +43,10 @@ export function Reader({ row, lang, fontScale, allowRemoteAlways, neverRemote, n
       setExpanded(open)
       setRemoteOk(new Set())
       setBlocked(new Set())
-      if (row.unread) { void window.wolf.markRead(row.id, true); onRead(row.id) }
+      for (const m of msgs) {
+        if (open.has(m.id) && m.unread) { void window.wolf.markRead(m.id, true); onRead(m.id) }
+      }
+      if (row.unread && !open.has(row.id)) { void window.wolf.markRead(row.id, true); onRead(row.id) }
     })
     return () => { cancelled = true }
   }, [row?.id, row?.threadId]) // eslint-disable-line react-hooks/exhaustive-deps
