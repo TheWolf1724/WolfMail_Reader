@@ -102,8 +102,8 @@ export function Reader({ row, lang, fontScale, allowRemoteAlways, neverRemote, n
                     <button className="btn" onClick={() => replyMsg(m.id, 'all', t, onNotify)}>{t('Responder a todos')}</button>
                     <button className="btn" onClick={() => replyMsg(m.id, 'forward', t, onNotify)}>{t('Reenviar')}</button>
                     <button className="btn" onClick={() => printMsg(m.id, t, onNotify)}><IconPrint />{t('Imprimir')}</button>
-                    <button className="btn" onClick={async () => { const p = await window.wolf.exportPdf(m.id); if (p) onNotify(`${t('Guardado')}: ${p}`) }}><IconSave />{t('Exportar a PDF')}</button>
-                    <button className="btn" onClick={async () => { const p = await window.wolf.saveSource(m.id); if (p) onNotify(`${t('Guardado')}: ${p}`) }}><IconSave />{t('Guardar como .eml')}</button>
+                    <button className="btn" onClick={async () => { try { const p = await window.wolf.exportPdf(m.id); if (p) onNotify(`${t('Guardado')}: ${p}`) } catch { onNotify(t('No se pudo guardar')) } }}><IconSave />{t('Exportar a PDF')}</button>
+                    <button className="btn" onClick={async () => { try { const p = await window.wolf.saveSource(m.id); if (p) onNotify(`${t('Guardado')}: ${p}`) } catch { onNotify(t('No se pudo guardar')) } }}><IconSave />{t('Guardar como .eml')}</button>
                   </div>
                   {blocked.has(m.id) && !remoteOk.has(m.id) && !allowRemoteAlways && !neverRemote && (
                     <div className="banner" role="status">
@@ -115,18 +115,18 @@ export function Reader({ row, lang, fontScale, allowRemoteAlways, neverRemote, n
                   {m.attachments.filter((a) => !a.inline || !a.cid).length > 0 && (
                     <section aria-label={t('Adjuntos')}>
                       {m.attachments.filter((a) => !a.inline || !a.cid).length > 1 && (
-                        <div className="actions"><button className="btn" onClick={async () => { const r = await window.wolf.saveAllAttachments(m.id); if (r) onNotify(`${t('Guardados')} ${r.count} ${t('adjuntos en')} ${r.dir}`) }}><IconSave />{t('Guardar todos los adjuntos')}</button></div>
+                        <div className="actions"><button className="btn" onClick={async () => { try { const r = await window.wolf.saveAllAttachments(m.id); if (r) onNotify(`${t('Guardados')} ${r.count} ${t('adjuntos en')} ${r.dir}`) } catch { onNotify(t('No se pudo guardar')) } }}><IconSave />{t('Guardar todos los adjuntos')}</button></div>
                       )}
                       <div className="atts">
                         {m.attachments.filter((a) => !a.inline || !a.cid).map((a) => (
                           <div className="att" key={a.id}>
                             <IconClip />
                             <button className="btn ghost" style={{ minHeight: 28, padding: '0 6px' }} onClick={() => onAskOpen(a)} title={t('Abrir adjunto')}>
-                              <span className="nm">{a.name}</span>
+                              <span className="nm" title={a.name}>{a.name}</span>
                             </button>
                             <span className="sz">{formatSize(a.size)}</span>
                             <button className="btn icon ghost" style={{ minHeight: 28, width: 28 }} aria-label={`${t('Guardar adjunto')}: ${a.name}`} title={t('Guardar adjunto')}
-                              onClick={async () => { const p = await window.wolf.saveAttachment(a.id); if (p) onNotify(`${t('Guardado')}: ${p}`) }}><IconSave /></button>
+                              onClick={async () => { try { const p = await window.wolf.saveAttachment(a.id); if (p) onNotify(`${t('Guardado')}: ${p}`) } catch { onNotify(t('No se pudo guardar')) } }}><IconSave /></button>
                           </div>
                         ))}
                       </div>

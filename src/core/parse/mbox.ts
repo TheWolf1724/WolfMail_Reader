@@ -5,14 +5,21 @@ import { parseRfc822, type ParseOptions } from './common'
 const FROM_LINE = /^From \S+[^\n]{0,400}\d{2}:\d{2}(:\d{2})?\s|^From \S+ [^\n]{1,400}\d{4}\s*$/
 
 /** Divide un fichero mbox en mensajes en bruto, en streaming (soporta ficheros de varios GB). */
+const MAX_MESSAGE = 512 * 1024 * 1024
+
 export async function* splitMbox(path: string, signal?: AbortSignal): AsyncGenerator<Buffer> {
   const stream = createReadStream(path, { highWaterMark: 1 << 20 })
   let carry = ''
   let current: string[] = []
   let prevBlank = true
   let started = false
+  let size = 0
+  let overflow = false // un mensaje de mas de MAX_MESSAGE se descarta entero en vez de agotar la memoria
   const flush = (): Buffer | null => {
-    if (!current.length) return null
+    const skipped = overflow
+    size = 0
+    overflow = false
+    if (!current.length || skipped) { current = []; return null }
     // Se quita el salto de linea de separacion que anade mbox y se deshace el escape ">From ".
     const buf = Buffer.from(current.join('\n').replace(/\n+$/, '') + '\n', 'latin1')
     current = []
@@ -23,6 +30,7 @@ export async function* splitMbox(path: string, signal?: AbortSignal): AsyncGener
     const text = carry + (chunk as Buffer).toString('latin1')
     const lines = text.split('\n')
     carry = lines.pop() ?? ''
+    if (carry.length > 1 << 24) carry = '' // una linea de mas de 16 MB no es correo
     for (let line of lines) {
       if (line.endsWith('\r')) line = line.slice(0, -1)
       if (prevBlank && line.startsWith('From ') && line.length < 1000 && FROM_LINE.test(line)) {
@@ -34,7 +42,10 @@ export async function* splitMbox(path: string, signal?: AbortSignal): AsyncGener
       }
       if (/^>+From /.test(line)) line = line.slice(1)
       prevBlank = line === ''
-      if (started) current.push(line)
+      if (started) {
+        size += line.length + 1
+        if (size > MAX_MESSAGE) { overflow = true; current = [] } else if (!overflow) current.push(line)
+      }
       else if (line !== '') {
         // Fichero sin linea "From " inicial: se trata como un solo mensaje.
         started = true

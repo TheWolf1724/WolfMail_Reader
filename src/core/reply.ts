@@ -58,10 +58,14 @@ const DAYS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb']
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 
 /** "mar, 3 nov 2026 a las 11:21" */
-export function replyDate(ms: number | null): string {
+const DAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+export function replyDate(ms: number | null, lang: 'es' | 'en' = 'es'): string {
   if (ms === null) return ''
   const d = new Date(ms)
   const p = (n: number): string => String(n).padStart(2, '0')
+  if (lang === 'en') return `${DAYS_EN[d.getDay()]}, ${d.getDate()} ${MONTHS_EN[d.getMonth()]} ${d.getFullYear()} at ${p(d.getHours())}:${p(d.getMinutes())}`
   return `${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()} a las ${p(d.getHours())}:${p(d.getMinutes())}`
 }
 
@@ -72,19 +76,24 @@ export interface ReplyResult {
   truncated: boolean
 }
 
-type HeadOpts = { mode: 'reply' | 'forward'; who: string; date: number | null; subject: string; to: string }
+type HeadOpts = { mode: 'reply' | 'forward'; who: string; date: number | null; subject: string; to: string; lang?: 'es' | 'en' }
 
 /** Cabecera de la cita: "El ... escribió:" o el bloque de mensaje reenviado. */
 export function quoteHead(o: HeadOpts): string {
+  if (o.lang === 'en') {
+    return o.mode === 'forward'
+      ? `---------- Forwarded message ----------\nFrom: ${o.who}\nDate: ${replyDate(o.date, 'en')}\nSubject: ${o.subject}\nTo: ${o.to}\n`
+      : `On ${replyDate(o.date, 'en')}, ${o.who} wrote:`
+  }
   return o.mode === 'forward'
     ? `---------- Mensaje reenviado ----------\nDe: ${o.who}\nFecha: ${replyDate(o.date)}\nAsunto: ${o.subject}\nPara: ${o.to}\n`
     : `El ${replyDate(o.date)}, ${o.who} escribió:`
 }
 
-export function replyBody(opts: { mode: 'reply' | 'forward'; text: string; who: string; date: number | null; subject: string; to: string; max: number }): ReplyResult {
+export function replyBody(opts: { mode: 'reply' | 'forward'; text: string; who: string; date: number | null; subject: string; to: string; max: number; lang?: 'es' | 'en' }): ReplyResult {
   const { mode, who, date, subject, max } = opts
   const clean = unwrap(cleanBodyText(opts.text))
-  const head = '\n\n' + quoteHead({ mode, who, date, subject, to: opts.to }) + '\n' + (mode === 'forward' ? '\n' : '')
+  const head = '\n\n' + quoteHead({ mode, who, date, subject, to: opts.to, lang: opts.lang }) + '\n' + (mode === 'forward' ? '\n' : '')
   const content = mode === 'forward' ? clean : clean.split('\n').map((l) => (l ? '> ' + l : '>')).join('\n')
   const room = max - encodeURIComponent(head).length
   const limited = limitLines(content, room)
