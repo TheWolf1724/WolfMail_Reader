@@ -30,3 +30,6 @@ Ultima actualizacion: 2026-11-25 (v0.4.0 publicada; releases en GitHub: 0.4.0 y 
 
 ## 2026-12-01 (0.7.1)
 Rondas de auditoria de seguridad y 2 de bugs con agentes: arreglado casi todo. Pendiente aceptado: lista de rutas autorizadas en startImport (solo explotable con renderer comprometido), limites de tamano en mbox por mensaje, firmar .exe (de pago), probar IMAP/OAuth real, pegar la cita en Gmail real.
+
+## 2026-12-02 (0.8.3)
+Publicadas 0.8.3 y 0.8.2. Actualizador con electron-updater (repo publico, sin token), prueba del paquete real (scripts/smoke-pkg.mjs), fuses corregidos (grantFileProtocolExtraPrivileges debe ser true). Tres rondas de revision con agentes aplicadas. Pendiente aceptado: lista de rutas autorizadas en startImport, titles en filas truncadas de la lista, iframe que recibe drops, probar .exe en Windows real, IMAP/OAuth reales, cita en Gmail real, lector de pantalla, firma de codigo.
