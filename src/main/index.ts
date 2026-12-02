@@ -96,7 +96,13 @@ function present(m: MessageFull): MessageFull {
 // Nombres reservados de Windows (CON, NUL, COM1...) no se pueden crear como fichero.
 const RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i
 const safeName = (n: string): string => {
-  const c = n.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/[\s.]+$/, '').slice(0, 150) || 'adjunto'
+  let c = n.replace(/[\\/:*?"<>|\u0000-\u001f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '_').replace(/[\s.]+$/, '')
+  if (c.length > 150) {
+    // Se recorta el nombre, no la extension.
+    const ext = extname(c).length <= 12 ? extname(c) : ''
+    c = [...c.slice(0, c.length - ext.length)].slice(0, 150 - ext.length).join('') + ext
+  }
+  c = c || 'adjunto'
   return RESERVED.test(c) ? '_' + c : c
 }
 
@@ -326,13 +332,19 @@ function registerIpc(): void {
       filename: a!.info.name, content: a!.data, contentType: a!.info.mime, cid: a!.info.cid ?? undefined,
       contentDisposition: (a!.info.inline ? 'inline' : 'attachment') as 'inline' | 'attachment'
     }))
-    const fmt = (l: { name: string; email: string }[]): string => l.map((x) => (x.name ? `"${x.name.replace(/"/g, '')}" <${x.email}>` : x.email)).join(', ')
+    const addrs = (l: { name: string; email: string }[]): { name: string; address: string }[] => l.map((x) => ({ name: x.name, address: x.email }))
     const mail = new MailComposer({
-      from: m.fromEmail ? (m.fromName ? `"${m.fromName.replace(/"/g, '')}" <${m.fromEmail}>` : m.fromEmail) : undefined,
-      to: fmt(m.to) || undefined, cc: fmt(m.cc) || undefined, subject: m.subject, date: m.date ? new Date(m.date) : undefined,
+      from: m.fromEmail ? { name: m.fromName, address: m.fromEmail } : undefined,
+      to: addrs(m.to), cc: addrs(m.cc), subject: m.subject, date: m.date ? new Date(m.date) : undefined,
       text: m.text, html: m.html ?? undefined, attachments
     })
-    const buf: Buffer = await new Promise((res, rej) => mail.compile().build((e, b) => (e ? rej(e) : res(b))))
+    let buf: Buffer = await new Promise((res, rej) => mail.compile().build((e, b) => (e ? rej(e) : res(b))))
+    // Sin fecha conocida no se inventa la de hoy: se quita la cabecera Date que anade el generador.
+    if (!m.date) {
+      const sep = buf.indexOf('\r\n\r\n')
+      const head = buf.subarray(0, sep).toString('latin1').replace(/^Date:[^\r\n]*(?:\r\n[ \t][^\r\n]*)*\r\n/m, '')
+      buf = Buffer.concat([Buffer.from(head, 'latin1'), buf.subarray(sep)])
+    }
     writeFileSync(r.filePath, buf)
     return r.filePath
   })
@@ -495,7 +507,7 @@ async function openReply(html: unknown, text: unknown): Promise<boolean> {
   const url = pendingMailto
   pendingMailto = null
   if (!url) return false
-  if (typeof text === 'string' && text.length < 20_000_000) {
+  if (typeof text === 'string' && text.length > 0 && text.length < 20_000_000) {
     const items: Record<string, Blob> = { 'text/plain': new Blob([text], { type: 'text/plain' }) }
     if (typeof html === 'string' && html.length < 20_000_000) items['text/html'] = new Blob([html], { type: 'text/html' })
     try { await clipboard.write([new ClipboardItem(items)]) } catch { try { clipboard.writeText(text) } catch { /* sin portapapeles */ } }
@@ -531,14 +543,14 @@ async function replyMessage(id: number, mode: 'reply' | 'all' | 'forward'): Prom
     if (!to.length && m.fromEmail) to = [m.fromEmail]
   }
   const PFX = /^(?:\s*(?:re|rv|aw|sv|vs|antw|fwd?|reenv|wg|tr):\s*)+/i
-  const subject = (mode === 'forward' ? 'Fwd: ' : 'Re: ') + (m.subject || '').replace(PFX, '')
+  const subject = ((mode === 'forward' ? 'Fwd: ' : 'Re: ') + (m.subject || '').replace(PFX, '')).slice(0, 250)
   const who = m.fromName ? `${m.fromName} <${m.fromEmail}>` : m.fromEmail
   // Algunos clientes (Windows) rechazan mailto largos: el citado se recorta en un limite de linea.
-  const r = replyBody({ mode: mode === 'forward' ? 'forward' : 'reply', text: m.text, who, date: m.date, subject: m.subject, to: m.to.map((x) => x.email).join(', '), max: process.platform === 'win32' ? 1900 : 8000 })
+  const r = replyBody({ mode: mode === 'forward' ? 'forward' : 'reply', text: m.text, who, date: m.date, subject: m.subject, to: m.to.map((x) => x.email).join(', '), lang: store.settings.language, max: process.platform === 'win32' ? 1900 : 8000 })
   const rich = store.settings.replyQuote !== 'text'
-  const hd = { mode: mode === 'forward' ? 'forward' as const : 'reply' as const, who, date: m.date, subject: m.subject, to: m.to.map((x) => x.email).join(', ') }
+  const hd = { mode: mode === 'forward' ? 'forward' as const : 'reply' as const, who, date: m.date, subject: m.subject, to: m.to.map((x) => x.email).join(', '), lang: store.settings.language }
   const q = [`subject=${encodeURIComponent(subject)}`]
-  if (!rich) q.push(`body=${encodeURIComponent(r.body)}`)
+  if (!rich) q.push(`body=${encodeURIComponent(r.body).replace(/%0A/g, '%0D%0A')}`)
   if (cc.length) q.push(`cc=${encodeURIComponent(cc.join(','))}`)
   pendingMailto = `mailto:${to.map(encodeURIComponent).join(',')}?${q.join('&')}`
   return rich

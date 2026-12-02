@@ -211,7 +211,9 @@ export function App(): JSX.Element {
     }
     window.addEventListener('dragover', over); window.addEventListener('dragenter', enter)
     window.addEventListener('dragleave', leave); window.addEventListener('drop', drop)
-    return () => { window.removeEventListener('dragover', over); window.removeEventListener('dragenter', enter); window.removeEventListener('dragleave', leave); window.removeEventListener('drop', drop) }
+    const reset = (): void => { depth = 0; setDragging(false) }
+    window.addEventListener('dragend', reset); window.addEventListener('blur', reset)
+    return () => { window.removeEventListener('dragover', over); window.removeEventListener('dragenter', enter); window.removeEventListener('dragleave', leave); window.removeEventListener('drop', drop); window.removeEventListener('dragend', reset); window.removeEventListener('blur', reset) }
   }, [startImport])
 
   // ---------- Divisores redimensionables (raton y teclado) ----------
@@ -333,7 +335,7 @@ export function App(): JSX.Element {
         </footer>
       </div>
 
-      {dragging && <div className="dropzone-overlay" aria-hidden="true">{t('Suelte los archivos para importarlos')}</div>}
+      {dragging && <div className="dropzone-overlay" aria-hidden="true" onDragLeave={() => undefined}>{t('Suelte los archivos para importarlos')}</div>}
       {toast && <div className="toast" role="status">{toast}</div>}
 
       {modal?.kind === 'settings' && <SettingsDialog settings={settings} onChange={patchSettings} onClose={() => setModal(null)} />}

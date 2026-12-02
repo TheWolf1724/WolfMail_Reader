@@ -1,5 +1,16 @@
 # Registro de cambios
 
+## 0.8.2 - 2026-12-02
+- Responder con la cita en texto ya no vacia el portapapeles del usuario.
+- Guardar como .eml: no inventa la fecha de hoy si el mensaje no tiene fecha y los nombres con comillas o barras ya no rompen From/To.
+- Los nombres de adjunto largos conservan su extension al guardarse, y se eliminan los caracteres de direccion (RTL) que disfrazaban extensiones.
+- Un fallo al guardar un adjunto, PDF o .eml (disco lleno, fichero en uso) ahora avisa en vez de no hacer nada.
+- Ajustes y cuentas corruptos se apartan como .corrupt-* en lugar de sobrescribirse, y los ajustes invalidos se sanean al cargar; el guardado reintenta si un antivirus bloquea el renombrado en Windows.
+- Un mensaje de mbox de mas de 512 MB o una linea absurda ya no agotan la memoria.
+- La cita al responder/reenviar sale en el idioma de la interfaz; asunto limitado a 250 caracteres y saltos de linea CRLF en el cuerpo del mailto.
+- Alto contraste de Windows: el punto de no leido, el selector activo, la barra de progreso y la tarjeta actual siguen distinguiendose.
+- La zona de arrastre se quita tambien si se cancela el arrastre o la ventana pierde el foco.
+
 ## 0.8.1 - 2026-12-01
 - Actualizador: si no se puede iniciar (por ejemplo, hay una importacion en curso) ahora se muestra el motivo en vez de no hacer nada.
 - RTF: los textos en paginas de doble byte (japones, chino, coreano) se decodifican bien.

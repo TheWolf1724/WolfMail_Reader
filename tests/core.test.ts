@@ -401,3 +401,19 @@ describe('RTF doble byte', () => {
     expect(rtfToContent("{\\rtf1\\ansi\\ansicpg932 \\'93\\'fa\\'96\\'7b}").text).toBe('日本')
   })
 })
+
+describe('mbox grande y lineas absurdas', () => {
+  it('no se cuelga con una linea From enorme', async () => {
+    const { mkdtempSync, writeFileSync } = await import('node:fs')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+    const { splitMbox } = await import('../src/core/parse/mbox')
+    const p = join(mkdtempSync(join(tmpdir(), 'wm-mb-')), 'x.mbox')
+    writeFileSync(p, 'From ' + 'a'.repeat(300000) + '\nSubject: x\n\ncuerpo\n')
+    const t0 = Date.now()
+    const out: Buffer[] = []
+    for await (const b of splitMbox(p)) out.push(b)
+    expect(Date.now() - t0).toBeLessThan(1500)
+    expect(out.length).toBe(1)
+  })
+})

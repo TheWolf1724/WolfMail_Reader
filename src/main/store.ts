@@ -22,6 +22,8 @@ function readJson<T>(file: string, fallback: T): T {
   try {
     return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as T) : fallback
   } catch {
+    // Fichero corrupto: se conserva aparte para no sobrescribirlo con el valor por defecto en el proximo guardado.
+    try { renameSync(file, `${file}.corrupt-${Date.now()}`) } catch { /* nada */ }
     return fallback
   }
 }
@@ -30,7 +32,13 @@ function writeJson(file: string, data: unknown): void {
   mkdirSync(join(file, '..'), { recursive: true })
   const tmp = file + '.tmp'
   writeFileSync(tmp, JSON.stringify(data, null, 2), { mode: 0o600 })
-  renameSync(tmp, file)
+  for (let i = 0; ; i++) {
+    try { renameSync(tmp, file); return } catch (e) {
+      // En Windows un antivirus puede bloquear el renombrado unos instantes.
+      if (i >= 3) throw e
+      const t = Date.now(); while (Date.now() - t < 80) { /* espera breve */ }
+    }
+  }
 }
 
 export class Store {
@@ -44,7 +52,12 @@ export class Store {
     this.settingsFile = join(dataDir, 'ajustes.json')
     this.accountsFile = join(dataDir, 'cuentas.json')
     this.settings = { ...DEFAULT_SETTINGS, ...readJson<Partial<Settings>>(this.settingsFile, {}) }
-    this.accounts = readJson<StoredAccount[]>(this.accountsFile, [])
+    const acc = readJson<unknown>(this.accountsFile, [])
+    this.accounts = Array.isArray(acc) ? (acc as StoredAccount[]) : []
+    const st = this.settings
+    if (typeof st.fontScale !== 'number' || !(st.fontScale >= 0.85 && st.fontScale <= 1.6)) st.fontScale = DEFAULT_SETTINGS.fontScale
+    if (!['light', 'dark', 'system'].includes(st.theme)) st.theme = DEFAULT_SETTINGS.theme
+    if (!['es', 'en'].includes(st.language)) st.language = DEFAULT_SETTINGS.language
   }
 
   private static encryptionOk = false

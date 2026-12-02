@@ -249,6 +249,12 @@ table.keys td:first-child { white-space: nowrap; width: 40%; }
 @media (forced-colors: active) {
   .msg-row[aria-selected='true'], .tree-item[aria-selected='true'] { outline: 2px solid Highlight; }
   .btn { border-color: ButtonText; }
+  .msg-row.unread::before { background: Highlight; forced-color-adjust: none; }
+  .msg-row.unread .from { font-weight: 700; }
+  .seg label:has(input:checked) { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  .progress > i { background: Highlight; forced-color-adjust: none; }
+  .msg-card.current > .head { outline: 2px solid Highlight; outline-offset: -2px; }
+  .btn[aria-pressed='true'] { outline: 2px solid Highlight; }
 }
 @media print {
   .toolbar, .sidebar, .list-pane, .status, .splitter, .actions { display: none !important; }
