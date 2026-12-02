@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 0.8.3 - 2026-12-02
+- Los ficheros temporales de adjuntos abiertos y PDF para imprimir se borran a los 15 minutos (antes, solo al cerrar la app).
+- El boton de quitar origen es mas grande (32 px) para uso tactil.
+
 ## 0.8.2 - 2026-12-02
 - Responder con la cita en texto ya no vacia el portapapeles del usuario.
 - Guardar como .eml: no inventa la fecha de hoy si el mensaje no tiene fecha y los nombres con comillas o barras ya no rompen From/To.

@@ -52,6 +52,13 @@ let nextJob = 1
 let activeJob = 0
 const pendingOpen: string[] = []
 const openDirs: string[] = []
+/** Carpeta temporal con contenido del correo: se borra a los 15 minutos (si algo la mantiene abierta, al salir). */
+function trackTemp(dir: string): void {
+  openDirs.push(dir)
+  setTimeout(() => {
+    try { rmSync(dir, { recursive: true, force: true }); const i = openDirs.indexOf(dir); if (i >= 0) openDirs.splice(i, 1) } catch { /* se borra al salir */ }
+  }, 15 * 60_000).unref()
+}
 
 const send = (channel: string, payload?: unknown): void => {
   if (win && !win.isDestroyed()) win.webContents.send(channel, payload)
@@ -295,7 +302,7 @@ function registerIpc(): void {
     if (ext === 'msg' || ext === 'eml') {
       if (activeJob) return 'busy'
       const dir = mkdtempSync(join(app.getPath('temp'), 'wolfmail-abrir-'))
-      openDirs.push(dir)
+      trackTemp(dir)
       const file = join(dir, safeName(a.info.name.replace(/\.(msg|eml)$/i, '')) + '.' + ext)
       writeFileSync(file, a.data, { mode: 0o600 })
       startJob({ type: 'import', paths: [file] })
@@ -304,7 +311,7 @@ function registerIpc(): void {
     // Lista blanca: html, svg, macros y cualquier formato desconocido solo se pueden guardar.
     if (DANGEROUS.has(ext) || !SAFE_OPEN.has(ext)) return 'blocked'
     const dir = mkdtempSync(join(app.getPath('temp'), 'wolfmail-abrir-'))
-    openDirs.push(dir)
+    trackTemp(dir)
     const file = join(dir, `${a.info.id}-${safeName(a.info.name)}`)
     writeFileSync(file, a.data, { mode: 0o600 })
     return (await shell.openPath(file)) === '' ? 'opened' : 'error'
@@ -476,7 +483,7 @@ async function printMessage(id: number): Promise<'printed' | 'cancelled' | 'view
       })
     }
     const dir = mkdtempSync(join(app.getPath('temp'), 'wolfmail-imprimir-'))
-    openDirs.push(dir)
+    trackTemp(dir)
     const file = join(dir, safeName(m.subject || 'mensaje') + '.pdf')
     writeFileSync(file, await w.webContents.printToPDF({ pageSize: 'A4', printBackground: false }), { mode: 0o600 })
     return (await shell.openPath(file)) === '' ? 'viewer' : 'error'

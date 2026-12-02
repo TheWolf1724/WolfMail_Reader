@@ -136,7 +136,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .tree-item .twisty { width: 20px; height: 20px; padding: 0; background: none; border: 0; cursor: pointer; display: grid; place-items: center; }
 .tree-item .twisty svg { transition: transform 0.12s; }
 .tree-item .twisty[aria-expanded='true'] svg { transform: rotate(90deg); }
-.tree-item .remove { opacity: 0; width: 26px; height: 26px; min-height: 26px; }
+.tree-item .remove { opacity: 0; width: 32px; height: 32px; min-height: 32px; }
 .tree-item:hover .remove, .tree-item:focus-within .remove { opacity: 1; }
 
 /* ---------- Lista de mensajes ---------- */
