@@ -108,3 +108,15 @@ fn cancelar_detiene_la_importacion() {
     assert_eq!(r.phase, "cancelado");
     assert_eq!(lib.stats().unwrap().1, 0);
 }
+
+#[test]
+fn miles_de_references_no_bloquean_y_se_unen_por_las_ultimas() {
+    let refs: String = (0..5000).map(|i| format!("<r{i}@x>")).collect::<Vec<_>>().join(" ");
+    let (lib, _d) = lib_with(&[
+        ("1.eml", eml("r4999@x", "Origen", "", "uno")),
+        ("2.eml", eml("fin@x", "RE: Origen", &format!("References: {refs}\r\nIn-Reply-To: <r4999@x>\r\n"), "dos")),
+    ]);
+    let t = std::time::Instant::now();
+    assert_eq!(lib.count(&ListFilter { grouped: true, ..Default::default() }).unwrap(), 1);
+    assert!(t.elapsed().as_secs() < 5);
+}

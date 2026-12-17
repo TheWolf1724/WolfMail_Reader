@@ -10,6 +10,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
+/// Maximo de identificadores (Message-ID, In-Reply-To, References) que se consultan al ubicar un mensaje en un hilo.
+const MAX_REFS: usize = 100;
 const SCHEMA_VERSION: &str = "1";
 
 pub const SCHEMA: &str = include_str!("schema.sql");
@@ -198,6 +200,8 @@ impl Library {
         for x in mid.map(str::to_string).into_iter().chain(m.references.iter().cloned()).chain(irt) {
             if !x.is_empty() && !ids.contains(&x) { ids.push(x); }
         }
+        // Tope: un mensaje con miles de References no debe provocar miles de consultas (se conservan las ultimas, las mas cercanas).
+        if ids.len() > MAX_REFS { let keep_first = mid.is_some() as usize; let tail = ids.split_off(ids.len() - (MAX_REFS - keep_first)); ids.truncate(keep_first); ids.extend(tail); }
         let mut thread: Option<String> = None;
         if !ids.is_empty() {
             let mut found: Vec<String> = vec![];

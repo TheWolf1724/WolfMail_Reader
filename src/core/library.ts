@@ -225,7 +225,9 @@ export class Library {
   }
 
   private resolveThread(sourceId: number, m: NormalizedMessage, mid: string | null): string {
-    const ids = [...new Set([...(mid ? [mid] : []), ...m.references, ...(m.inReplyTo ? [cleanMessageId(m.inReplyTo)!] : [])].filter(Boolean))]
+    let ids = [...new Set([...(mid ? [mid] : []), ...m.references, ...(m.inReplyTo ? [cleanMessageId(m.inReplyTo)!] : [])].filter(Boolean))]
+    // Tope: un mensaje con miles de References no debe provocar miles de consultas (se conservan las ultimas).
+    if (ids.length > 100) { const keep = mid ? 1 : 0; ids = [...ids.slice(0, keep), ...ids.slice(ids.length - (100 - keep))] }
     let thread: string | null = null
     if (ids.length) {
       const q = this.db.prepare('SELECT thread_id FROM msg_refs WHERE source_id = ? AND message_id = ? LIMIT 1')
