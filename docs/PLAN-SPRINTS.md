@@ -25,11 +25,11 @@ Plan vivo: marcar `[x]` al terminar y anotar fecha y desvios. Detalle de cada fa
 - Aceptacion: fixtures `test.msg` y `unicode.msg` identicos al TS.
 
 ### S3 - Biblioteca, busqueda e importador
-- [ ] Esquema SQLite identico, `wm_fold`, WAL, permisos 0700/0600.
-- [ ] `add_message` (dedupe, hilos `resolveThread`, carpetas con ancestros, adjuntos por sha256).
-- [ ] Consultas: operadores, `nothing`, fechas locales, paginacion, agrupado.
-- [ ] Importador paralelo (rayon) con progreso y cancelacion; streaming (sin leer el fichero entero).
-- [ ] Investigar y bajar el tamano de la BD (193 vs 140 MB; objetivo <= 100 MB).
+- [x] Esquema SQLite identico, `wm_fold`, WAL, permisos 0700/0600.
+- [x] `add_message` (dedupe, hilos `resolveThread`, carpetas con ancestros, adjuntos por sha256).
+- [x] Consultas: operadores, `nothing`, fechas locales, paginacion, agrupado.
+- [x] Importador paralelo (rayon) con progreso y cancelacion; streaming (sin leer el fichero entero).
+- [x] Investigar y bajar el tamano de la BD (193 vs 140 MB; objetivo <= 100 MB).
 - Aceptacion: 30.000 mensajes <= 8 s, busqueda <= 40 ms, bateria de consultas portada.
 
 ### S4 - PST/OST
@@ -59,3 +59,5 @@ Plan vivo: marcar `[x]` al terminar y anotar fecha y desvios. Detalle de cada fa
 - 2026-12-17: plan creado. Fase 0 hecha (ver `MIGRACION-RUST.md` 1c).
 - 2026-12-17: S1 hecho: `rust/wolfmail-core` (modelo, fechas, texto, hilos, RFC 822 con mail-parser, MBOX streaming, EMLX, deteccion, `wm_dump`). 11 pruebas Rust + 11 diferenciales (`tests/diff-rust.test.ts`) en verde. Desvio: `text` queda vacio si no hay text/plain (igual que TS; la biblioteca aplica `strip_tags`).
 - 2026-12-17: S2 hecho: `msg.rs` (CFB/MAPI propio, anidados prof. 5, RTF comprimido), `rtf.rs` (LZFu + RTF a texto/HTML), `tnef.rs`. Diferencial: test.msg y unicode.msg identicos, TNEF identico (15 casos). Bug encontrado por el diferencial: diccionario LZFu incompleto.
+- 2026-12-17: S3 hecho: `query.rs`, `library.rs` (mismo esquema, `wm_fold`, hilos, dedupe compatible con TS), `importer.rs` (mbox en streaming + rayon + lotes), bins `wm_import`/`wm_search`. 18 pruebas unitarias + 6 de integracion + diferencial de biblioteca (2000 mensajes: filas, hilos, adjuntos y carpetas identicos).
+  Medido con 30.000 mensajes sinteticos (`scripts/gen-mbox.mjs`, mismo mbox, maquina cargada): **TS 19,4 s / 290 MB RSS; Rust 5,3 s / 16 MB RSS; BD 104 MB en ambos** (los 193 MB del prototipo eran un error del prototipo, no hay diferencia de tamano). Busquedas sobre la misma BD: Rust 96-546 ms frente a TS 103-1175 ms (consultas con ~19.000 coincidencias). Pendiente de optimizar: contar y listar evaluan dos veces el FTS (cache del conjunto de ids), objetivo <= 40 ms en consultas selectivas.

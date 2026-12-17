@@ -39,3 +39,62 @@ pub struct NormalizedMessage {
     pub labels: Vec<String>,
     pub unread: bool,
 }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SourceKind { Eml, Msg, Mbox, Pst, Folder, Imap }
+
+impl SourceKind {
+    pub fn as_str(&self) -> &'static str {
+        match self { Self::Eml => "eml", Self::Msg => "msg", Self::Mbox => "mbox", Self::Pst => "pst", Self::Folder => "folder", Self::Imap => "imap" }
+    }
+    pub fn parse(s: &str) -> Self {
+        match s { "eml" => Self::Eml, "msg" => Self::Msg, "mbox" => Self::Mbox, "pst" => Self::Pst, "imap" => Self::Imap, _ => Self::Folder }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SourceInfo { pub id: i64, pub kind: SourceKind, pub name: String, pub path: Option<String>, pub added: i64, pub message_count: i64 }
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FolderInfo { pub id: i64, pub source_id: i64, pub path: String, pub name: String, pub depth: i64, pub count: i64, pub unread: i64 }
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AttachmentInfo { pub id: i64, pub message_id: i64, pub name: String, pub mime: String, pub size: i64, pub cid: Option<String>, pub inline: bool }
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MessageRow {
+    pub id: i64, pub thread_id: String, pub source_id: i64, pub folder_id: i64, pub subject: String,
+    pub from_name: String, pub from_email: String, pub to_text: String, pub date: Option<i64>, pub snippet: String,
+    pub has_attachments: bool, pub unread: bool, pub thread_count: i64,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MessageFull {
+    #[serde(flatten)]
+    pub row: MessageRow,
+    pub to: Vec<Address>, pub cc: Vec<Address>, pub bcc: Vec<Address>,
+    pub text: String, pub html: Option<String>, pub headers: String, pub folder_path: String,
+    pub labels: Vec<String>, pub attachments: Vec<AttachmentInfo>,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ListFilter {
+    pub source_id: Option<i64>, pub folder_id: Option<i64>, pub query: Option<String>,
+    pub unread_only: bool, pub with_attachments: bool, pub sort: Option<String>, pub grouped: bool,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportProgress {
+    pub job_id: i64, pub file: String, pub phase: String,
+    pub processed: i64, pub added: i64, pub duplicates: i64, pub failed: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
+}

@@ -3,9 +3,12 @@
 
 pub mod date;
 pub mod detect;
+pub mod importer;
+pub mod library;
 pub mod mbox;
 pub mod model;
 pub mod msg;
+pub mod query;
 pub mod rfc822;
 pub mod rtf;
 pub mod tnef;
