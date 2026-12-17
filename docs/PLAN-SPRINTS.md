@@ -33,8 +33,8 @@ Plan vivo: marcar `[x]` al terminar y anotar fecha y desvios. Detalle de cada fa
 - Aceptacion: 30.000 mensajes <= 8 s, busqueda <= 40 ms, bateria de consultas portada.
 
 ### S4 - PST/OST
-- [ ] Evaluar crates (`outlook-pst`, `pst`) frente a `libpff` FFI; elegir por datos con los PST de prueba.
-- [ ] Carpetas, mensajes, adjuntos, codificaciones; diferencial contra `pst-extractor`.
+- [x] Evaluar crates (`outlook-pst`, `pst`) frente a `libpff` FFI; elegir por datos con los PST de prueba.
+- [x] Carpetas, mensajes, adjuntos, codificaciones; diferencial contra `pst-extractor`.
 - Aceptacion: mismos recuentos que el TS en los PST de ejemplo.
 
 ### S5 - Carcasa (Tauri o puente) e IPC
@@ -61,3 +61,4 @@ Plan vivo: marcar `[x]` al terminar y anotar fecha y desvios. Detalle de cada fa
 - 2026-12-17: S2 hecho: `msg.rs` (CFB/MAPI propio, anidados prof. 5, RTF comprimido), `rtf.rs` (LZFu + RTF a texto/HTML), `tnef.rs`. Diferencial: test.msg y unicode.msg identicos, TNEF identico (15 casos). Bug encontrado por el diferencial: diccionario LZFu incompleto.
 - 2026-12-17: S3 hecho: `query.rs`, `library.rs` (mismo esquema, `wm_fold`, hilos, dedupe compatible con TS), `importer.rs` (mbox en streaming + rayon + lotes), bins `wm_import`/`wm_search`. 18 pruebas unitarias + 6 de integracion + diferencial de biblioteca (2000 mensajes: filas, hilos, adjuntos y carpetas identicos).
   Medido con 30.000 mensajes sinteticos (`scripts/gen-mbox.mjs`, mismo mbox, maquina cargada): **TS 19,4 s / 290 MB RSS; Rust 5,3 s / 16 MB RSS; BD 104 MB en ambos** (los 193 MB del prototipo eran un error del prototipo, no hay diferencia de tamano). Busquedas sobre la misma BD: Rust 96-546 ms frente a TS 103-1175 ms (consultas con ~19.000 coincidencias). Pendiente de optimizar: contar y listar evaluan dos veces el FTS (cache del conjunto de ids), objetivo <= 40 ms en consultas selectivas.
+- 2026-12-17: S4 hecho: `pst.rs` sobre `outlook-pst-ost` (Microsoft, Rust puro, sin FFI ni `unsafe`): ANSI, Unicode y OST 2013, carpetas, cuerpos, RTF, adjuntos, cache de bloques. Eleccion por datos: la libreria compila sin dependencias del sistema y lee los 3 ficheros de prueba. Diferencial: mismos mensajes y campos que `pst-extractor` en enron.pst (71) y los 2 OST (14 y 2); unica diferencia justificada: direcciones Lotus Notes con espacios (Rust conserva el valor completo). enron.pst: 0,12 s y 25 MB. Limitacion conocida igual que TS: mensajes adjuntos incrustados en PST no se extraen.

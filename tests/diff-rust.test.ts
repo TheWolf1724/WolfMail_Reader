@@ -59,8 +59,28 @@ const tnef = (files: [string, string][]): Buffer => {
 const withTnef = (data: Buffer): string => `From: a@x.com\r\nTo: b@x.com\r\nSubject: t\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=B\r\n\r\n--B\r\nContent-Type: text/plain\r\n\r\ncuerpo\r\n--B\r\nContent-Type: application/ms-tnef; name="winmail.dat"\r\nContent-Transfer-Encoding: base64\r\n\r\n${data.toString('base64').replace(/(.{76})/g, '$1\r\n')}\r\n--B--\r\n`
 CASES['tnef.eml'] = withTnef(tnef([['informe.txt', 'hola'], ['datos.csv', 'a,b']]))
 CASES['tnef-malo.eml'] = withTnef(Buffer.from('basura que no es tnef'))
+const PSTDIR = join(__dirname, '..', 'node_modules', 'pst-extractor', 'example', 'testdata')
+const PSTS = ['enron.pst', 'pstextractortest@outlook.com.ost', 'pstextractortestpdf@outlook.com.ost']
+const key = (m: any): string => `${m.folder}|${m.subject}|${m.date}|${m.messageId}|${m.text.length}`
 const MSGS = ['test.msg', 'unicode.msg']
 describe.skipIf(!existsSync(BIN))('nucleo Rust = nucleo TypeScript', () => {
+  for (const f of PSTS) {
+    it(f, async () => {
+      const p = join(PSTDIR, f)
+      const a = (await ts(p)).map(norm).sort((x, y) => key(x).localeCompare(key(y)))
+      const b = run(p).map(norm).sort((x, y) => key(x).localeCompare(key(y)))
+      expect(b.length).toBe(a.length)
+      if (f === 'enron.pst') {
+        // Diferencia justificada: pst-extractor parte la direccion Lotus Notes en los espacios ("Enron Global Technology@ENRON"); Rust conserva el valor completo.
+        const bad = a.filter((m, i) => JSON.stringify(m.from) !== JSON.stringify(b[i].from)).length
+        expect(bad).toBeLessThanOrEqual(2)
+        expect(b.map((m) => ({ ...m, from: null }))).toEqual(a.map((m) => ({ ...m, from: null })))
+        return
+      }
+      expect(b).toEqual(a)
+    })
+  }
+
   for (const f of MSGS) {
     it(f, async () => {
       const p = join(dir, f)

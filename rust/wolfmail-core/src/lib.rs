@@ -8,6 +8,8 @@ pub mod library;
 pub mod mbox;
 pub mod model;
 pub mod msg;
+pub mod pst;
+mod pst_cache;
 pub mod query;
 pub mod rfc822;
 pub mod rtf;
@@ -57,6 +59,9 @@ pub fn parse_file(path: &Path, opts: &ParseOptions, mut f: impl FnMut(Normalized
             f(msg::parse_msg_bytes(&raw, opts)?);
             Ok(())
         }
-        Kind::Pst => Err("PST/OST aun no soportado por el nucleo Rust".into()),
+        Kind::Pst => {
+            let pst = pst::Pst::open(path)?;
+            pst.walk(&opts.default_folder, opts, &mut |m| { f(m); true })
+        }
     }
 }
