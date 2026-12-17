@@ -67,6 +67,11 @@ Todo el color sale de *tokens* CSS (`:root` para claro, `[data-theme='dark']` pa
 - Respeta `prefers-reduced-motion` y `forced-colors` (alto contraste).
 - Estado y avisos en regiones `aria-live="polite"`.
 
+### 5b. Etiquetas, origenes temporales y exportacion (0.9.0)
+- **Etiquetas locales**: `role=group` con nombre ("Etiquetas del mensaje"), chips en una lista (`ul`), cada chip con boton "Quitar etiqueta: X" (28 px, nombre accesible propio), campo y boton "Añadir" con etiqueta accesible; en la barra lateral una lista de botones con contador. Colores solo con variables; `forced-colors` con borde. Limites: 20 por mensaje, 40 caracteres, sin controles ni marcas bidireccionales (`cleanLabel`).
+- **Origenes temporales** (`meta` `temp:<id>`): insignia "temporal" con `title`; se purgan al arrancar y al salir; solo se marcan los origenes que crea el trabajo en curso (uno ya guardado nunca se elimina).
+- **Exportar**: boton en la cabecera de la lista; ficheros `NNNN-<asunto saneado>.eml`, `flag wx` (nunca sobrescribe), maximo 5000.
+
 ## 6. Seguridad
 
 - Renderer con `sandbox`, `contextIsolation`, sin Node, CSP estricta (`default-src 'none'`), navegación y ventanas nuevas bloqueadas, permisos del navegador denegados.
