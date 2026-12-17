@@ -109,7 +109,7 @@ export function HelpDialog({ onClose }: { onClose: () => void }): JSX.Element {
   ]
   const ops: [string, string][] = [
     ['de:ana', t('remitente contiene "ana"')], ['para:luis', t('destinatario')], ['asunto:factura', t('asunto')],
-    ['adjunto:pdf', t('nombre de adjunto')], ['carpeta:clientes', t('carpeta')], ['etiqueta:trabajo', t('etiqueta de Gmail')],
+    ['adjunto:pdf', t('nombre de adjunto')], ['carpeta:clientes', t('carpeta')], ['etiqueta:trabajo', t('etiqueta (de origen o propia)')],
     ['antes:2024-01-31  despues:2023-01-01', t('rango de fechas (AAAA-MM-DD)')], ['tiene:adjunto  es:noleido', t('filtros')],
     ['"frase exacta"  -palabra', t('frase y exclusión')]
   ]

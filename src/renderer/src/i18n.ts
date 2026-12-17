@@ -58,7 +58,7 @@ const EN: Record<string, string> = {
   "asunto": "subject",
   "nombre de adjunto": "attachment name",
   "carpeta": "folder",
-  "etiqueta de Gmail": "Gmail label",
+  "etiqueta (de origen o propia)": "label (from the source or your own)",
   "rango de fechas (AAAA-MM-DD)": "date range (YYYY-MM-DD)",
   "filtros": "filters",
   "frase y exclusión": "phrase and exclusion",

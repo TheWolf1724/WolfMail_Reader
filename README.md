@@ -39,6 +39,11 @@ Linux, AppImage: `chmod +x WolfMail-*.AppImage && ./WolfMail-*.AppImage`. Si da 
 2. Navegue por carpetas a la izquierda, lista en el centro y lectura a la derecha.
 3. Busque con `Ctrl+F` o `/`. Pulse `F1` para ver todos los atajos.
 
+## Etiquetas, abrir sin guardar y exportar
+- **Etiquetas propias** (hasta 20 por mensaje): se ponen desde el mensaje, salen en la barra lateral y se buscan con `etiqueta:`. Son locales: nunca se escriben en tu cuenta ni en el fichero.
+- **Abrir sin guardar**: en Ajustes puedes elegir que los ficheros abiertos con doble clic solo se vean y se eliminen al cerrar.
+- **Exportar**: el botón de la cabecera de la lista guarda los mensajes actuales como `.eml`.
+
 ## Imprimir y responder
 WolfMail es un **lector**, no un buzón: no envía correo. Desde cualquier mensaje puede **imprimirlo** (Ctrl+P; en Linux abre un PDF en el visor para imprimir desde allí), **exportarlo a PDF** o **guardarlo como .eml**. **Responder** (Ctrl+R), **responder a todos** (Ctrl+Mayús+R) y **reenviar** (Ctrl+Mayús+F) abren su programa de correo habitual con destinatarios y asunto preparados. El mensaje original, con su formato e imágenes incrustadas, queda copiado en el portapapeles: péguelo con Ctrl+V en el cuerpo (en Ajustes puede elegir citar solo texto plano).
 
