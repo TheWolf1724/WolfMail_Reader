@@ -79,6 +79,30 @@ impl NativeLibrary {
         g(|| Ok(self.l()?.read_attachment(id).map_err(err)?.map(|(info, data)| AttachmentData { info: serde_json::to_value(info).unwrap_or(Value::Null), data: data.into() })))
     }
 
+    #[napi]
+    pub fn add_source(&mut self, kind: String, name: String, path: Option<String>) -> Result<i64> {
+        let lib = self.lib.as_mut().ok_or_else(|| err("biblioteca cerrada"))?;
+        g(|| lib.add_source(wolfmail_core::model::SourceKind::parse(&kind), &name, path.as_deref()).map_err(err))
+    }
+
+    #[napi]
+    pub fn get_meta(&self, key: String) -> Result<Option<String>> { g(|| self.l()?.get_meta(&key).map_err(err)) }
+
+    #[napi]
+    pub fn set_meta(&self, key: String, value: String) -> Result<()> { g(|| self.l()?.set_meta(&key, &value).map_err(err)) }
+
+    #[napi]
+    pub fn begin(&self) -> Result<()> { g(|| self.l()?.begin().map_err(err)) }
+
+    #[napi]
+    pub fn commit(&self) -> Result<()> { g(|| self.l()?.commit().map_err(err)) }
+
+    #[napi]
+    pub fn rollback(&mut self) -> Result<()> {
+        let lib = self.lib.as_mut().ok_or_else(|| err("biblioteca cerrada"))?;
+        g(|| { lib.rollback(); Ok(()) })
+    }
+
     /// Anade un mensaje RFC 822 en bruto (lo usa la sincronizacion IMAP, que sigue en TypeScript).
     #[napi]
     pub fn add_raw(&mut self, source_id: i64, raw: Buffer, folder: String, unread: bool) -> Result<Value> {

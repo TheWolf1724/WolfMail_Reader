@@ -42,7 +42,7 @@ pub fn parse_rfc822(raw: &[u8], opts: &ParseOptions) -> Option<NormalizedMessage
     let text_part = m.text_bodies().find(|p| matches!(p.body, PartType::Text(_)));
     let html = m.html_bodies().find(|p| p.is_text_html()).and_then(|p| p.text_contents()).map(str::to_string);
     let text = match text_part.and_then(|p| p.text_contents()) {
-        Some(t) => t.to_string(),
+        Some(t) => t.replace("\r\n", "\n"), // igual que el nucleo TypeScript: saltos de linea \n
         None => String::new(), // sin parte text/plain: la biblioteca usa `strip_tags(html)` (igual que TS)
     };
 

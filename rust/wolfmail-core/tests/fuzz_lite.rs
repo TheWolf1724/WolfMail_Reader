@@ -22,7 +22,10 @@ fn mutate(src: &[u8], r: &mut Rng) -> Vec<u8> {
     v
 }
 
-fn iters() -> usize { std::env::var("FUZZ_ITERS").ok().and_then(|s| s.parse().ok()).unwrap_or(1500) }
+fn iters() -> usize {
+    // En debug (cargo test normal) el lector de PST es ~40 veces mas lento: campana corta. Campana larga: FUZZ_ITERS con --release.
+    std::env::var("FUZZ_ITERS").ok().and_then(|s| s.parse().ok()).unwrap_or(if cfg!(debug_assertions) { 40 } else { 1500 })
+}
 
 fn fuzz(name: &str, seeds: &[Vec<u8>], f: impl Fn(&[u8]) + std::panic::RefUnwindSafe) {
     let mut r = Rng(0x9e3779b97f4a7c15);

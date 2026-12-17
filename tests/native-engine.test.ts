@@ -4,6 +4,8 @@ import { existsSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { findNative, loadNative, openLibrary } from '../src/core/engine'
+import { Library } from '../src/core/library'
+import { importPaths } from '../src/core/importer'
 
 const NATIVE = findNative([join(__dirname, '..', 'native')])
 const mk = (id: string, subj: string, extra = '', body = 'hola mundo factura') =>
@@ -57,5 +59,32 @@ describe.skipIf(!NATIVE || !existsSync(NATIVE))('motor nativo Rust', () => {
     for (let i = 0; i < 200 && !st?.done; i++) { await new Promise((r) => setTimeout(r, 25)); st = mod.importPoll() }
     expect(st?.done).toBe(true)
     expect(['cancelado', 'terminado']).toContain(st?.progress.phase)
+  })
+  it('una biblioteca creada por TypeScript se abre con Rust y al reves (migracion sin perder correo)', async () => {
+    const mod = loadNative(NATIVE)!
+    const dir = mkdtempSync(join(tmpdir(), 'wm-compat-'))
+    const inbox = join(dir, 'entrada'); mkdirSync(inbox)
+    writeFileSync(join(inbox, '1.eml'), mk('t1@x', 'Creado por TypeScript'))
+    writeFileSync(join(inbox, '2.eml'), mk('t2@x', 'RE: Creado por TypeScript', 'In-Reply-To: <t1@x>\r\nReferences: <t1@x>\r\n', 'segundo'))
+    const ts = new Library(join(dir, 'lib'))
+    await importPaths(ts, [inbox])
+    ts.close()
+    // Rust lee lo que escribio TypeScript, busca y anade mas correo en la misma base.
+    const { lib } = openLibrary(join(dir, 'lib'), NATIVE)
+    expect(lib.stats().messages).toBe(2)
+    expect(lib.count({ query: 'typescript', grouped: true })).toBe(1)
+    expect(lib.list({ grouped: true }, 0, 10)[0].threadCount).toBe(2)
+    lib.close()
+    writeFileSync(join(inbox, '3.eml'), mk('t3@x', 'Anadido por Rust', 'In-Reply-To: <t2@x>\r\nReferences: <t1@x> <t2@x>\r\n', 'tercero'))
+    expect(mod.importStart(join(dir, 'lib'), [inbox], 1)).toBe(true)
+    let st = mod.importPoll()
+    for (let i = 0; i < 200 && !st?.done; i++) { await new Promise((r) => setTimeout(r, 25)); st = mod.importPoll() }
+    expect(st?.progress).toMatchObject({ added: 1, duplicates: 2 }) // los dos anteriores se reconocen como ya importados
+    // TypeScript vuelve a abrir la base escrita por Rust: el hilo sigue unido y la busqueda funciona.
+    const back = new Library(join(dir, 'lib'))
+    expect(back.stats().messages).toBe(3)
+    expect(back.count({ grouped: true })).toBe(1)
+    expect(back.count({ query: 'rust' })).toBe(1)
+    back.close()
   })
 })

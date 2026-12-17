@@ -78,6 +78,17 @@ impl Library {
         }
     }
 
+    // ---------- Metadatos (marcadores de sincronizacion IMAP) ----------
+
+    pub fn get_meta(&self, key: &str) -> Result<Option<String>> {
+        self.conn.query_row("SELECT value FROM meta WHERE key = ?", [key], |r| r.get(0)).optional().map_err(e)
+    }
+
+    pub fn set_meta(&self, key: &str, value: &str) -> Result<()> {
+        self.conn.execute("INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", params![key, value]).map_err(e)?;
+        Ok(())
+    }
+
     // ---------- Origenes y carpetas ----------
 
     pub fn add_source(&mut self, kind: SourceKind, name: &str, path: Option<&str>) -> Result<i64> {

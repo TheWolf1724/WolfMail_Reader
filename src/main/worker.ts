@@ -1,8 +1,8 @@
 // Proceso auxiliar: importa ficheros y sincroniza cuentas sin bloquear la interfaz.
 import { Library } from '../core/library'
 import { importPaths } from '../core/importer'
-import { loadNative } from '../core/engine'
-import { syncImap, type ImapAccount } from '../core/imap'
+import { loadNative, type NativeModule } from '../core/engine'
+import { syncImap, tsSink, nativeSink, type ImapAccount, type NativeSyncLib } from '../core/imap'
 import type { ImportProgress } from '../core/types'
 
 type Msg =
@@ -16,7 +16,7 @@ let loadNativeCancel: (() => void) | null = null
 const send = (p: ImportProgress): void => port.postMessage({ type: 'progress', progress: p })
 
 /** Importacion con el motor Rust: se lanza en un hilo nativo y se sondea el progreso. */
-async function nativeImport(mod: NonNullable<ReturnType<typeof loadNative>>, dir: string, paths: string[], jobId: number): Promise<ImportProgress> {
+async function nativeImport(mod: NativeModule, dir: string, paths: string[], jobId: number): Promise<ImportProgress> {
   if (!mod.importStart(dir, paths, jobId)) throw new Error('Ya hay una importacion en curso')
   let last: ImportProgress | null = null
   for (;;) {
@@ -34,15 +34,19 @@ port.on('message', async ({ data }) => {
   ac = new AbortController()
   let lib: Library | null = null
   try {
-    const mod = data.type === 'import' ? loadNative(data.nativePath) : null
-    if (mod) loadNativeCancel = () => mod.importCancel()
+    const mod = loadNative(data.nativePath)
+    if (mod && data.type === 'import') loadNativeCancel = () => mod.importCancel()
     let r: ImportProgress
     if (data.type === 'import' && mod) r = await nativeImport(mod, data.dir, data.paths, data.jobId)
-    else {
+    else if (data.type === 'sync' && mod) {
+      // IMAP sigue descargando con imapflow, pero cada mensaje se lee y guarda en el motor Rust.
+      const nl = new mod.NativeLibrary(data.dir) as unknown as NativeSyncLib & { close(): void }
+      try { r = await syncImap(nativeSink(nl), data.account, { jobId: data.jobId, signal: ac.signal, onProgress: send }) } finally { nl.close() }
+    } else {
       lib = new Library(data.dir)
       r = data.type === 'import'
         ? await importPaths(lib, data.paths, { jobId: data.jobId, signal: ac.signal, onProgress: send })
-        : await syncImap(lib, data.account, { jobId: data.jobId, signal: ac.signal, onProgress: send })
+        : await syncImap(tsSink(lib), data.account, { jobId: data.jobId, signal: ac.signal, onProgress: send })
     }
     port.postMessage({ type: 'done', result: r })
   } catch (e) {

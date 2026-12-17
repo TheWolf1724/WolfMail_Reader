@@ -2,8 +2,57 @@
 // Nunca se modifican ni se borran mensajes en el servidor: los buzones se abren en modo lectura.
 import { ImapFlow, type ListResponse } from 'imapflow'
 import type { Library } from './library'
-import type { ImportProgress } from './types'
+import type { ImportProgress, SourceKind } from './types'
 import { parseRfc822 } from './parse/common'
+
+/** Donde guarda la sincronizacion lo que descarga: el nucleo TypeScript o el modulo nativo (mismo esquema). */
+export interface ImapSink<P = unknown> {
+  addSource(kind: SourceKind, name: string, path: string | null): number
+  getMeta(key: string): string | null
+  setMeta(key: string, value: string): void
+  /** Convierte un mensaje en bruto en algo guardable (puede ser asincrono). */
+  prepare(raw: Buffer, folder: string, unread: boolean): Promise<P>
+  add(sourceId: number, p: P): 'added' | 'duplicate'
+  transaction<T>(fn: () => T): T
+}
+
+/** Sumidero sobre la biblioteca TypeScript. */
+export function tsSink(lib: Library): ImapSink<Awaited<ReturnType<typeof parseRfc822>>> {
+  return {
+    addSource: (k, n, p) => lib.addSource(k, n, p),
+    getMeta: (key) => { const r = lib.db.prepare('SELECT value FROM meta WHERE key = ?').get(key) as { value: string } | undefined; return r ? r.value : null },
+    setMeta: (key, v) => { lib.db.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, v) },
+    prepare: (raw, folder, unread) => parseRfc822(raw, { defaultFolder: folder }, { unread, folder }),
+    add: (id, m) => lib.addMessage(id, m).status,
+    transaction: (fn) => lib.transaction(fn)
+  }
+}
+
+/** Metodos del modulo nativo que usa la sincronizacion (ver `rust/wolfmail-node`). */
+export interface NativeSyncLib {
+  addSource(kind: string, name: string, path: string | null): number
+  getMeta(key: string): string | null
+  setMeta(key: string, value: string): void
+  begin(): void
+  commit(): void
+  rollback(): void
+  addRaw(sourceId: number, raw: Buffer, folder: string, unread: boolean): { status: 'added' | 'duplicate'; id: number }
+}
+
+/** Sumidero sobre el modulo nativo: el mensaje se lee y guarda en Rust. */
+export function nativeSink(lib: NativeSyncLib): ImapSink<{ raw: Buffer; folder: string; unread: boolean }> {
+  return {
+    addSource: (k, n, p) => lib.addSource(k, n, p),
+    getMeta: (key) => lib.getMeta(key),
+    setMeta: (key, v) => lib.setMeta(key, v),
+    prepare: async (raw, folder, unread) => ({ raw, folder, unread }),
+    add: (id, p) => lib.addRaw(id, p.raw, p.folder, p.unread).status,
+    transaction: (fn) => {
+      lib.begin()
+      try { const r = fn(); lib.commit(); return r } catch (e) { try { lib.rollback() } catch { /* ya revertida */ } throw e }
+    }
+  }
+}
 
 export interface ImapAccount {
   id: string
@@ -30,13 +79,13 @@ function metaKey(accountId: string, folder: string): string {
   return `imap:${accountId}:${folder}`
 }
 
-function getMeta(lib: Library, key: string): { validity: string; lastUid: number } | null {
-  const r = lib.db.prepare('SELECT value FROM meta WHERE key = ?').get(key) as { value: string } | undefined
-  return r ? JSON.parse(r.value) : null
+function getMeta(sink: ImapSink<never>, key: string): { validity: string; lastUid: number } | null {
+  const v = sink.getMeta(key)
+  return v ? JSON.parse(v) : null
 }
 
-function setMeta(lib: Library, key: string, v: { validity: string; lastUid: number }): void {
-  lib.db.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, JSON.stringify(v))
+function setMeta(sink: ImapSink<never>, key: string, v: { validity: string; lastUid: number }): void {
+  sink.setMeta(key, JSON.stringify(v))
 }
 
 export function orderMailboxes(list: Pick<ListResponse, 'path' | 'flags' | 'specialUse'>[]): typeof list {
@@ -45,7 +94,7 @@ export function orderMailboxes(list: Pick<ListResponse, 'path' | 'flags' | 'spec
   return [...usable].sort((a, b) => Number(a.specialUse === '\\All') - Number(b.specialUse === '\\All'))
 }
 
-export async function syncImap(lib: Library, acc: ImapAccount, opts: SyncOptions = {}): Promise<ImportProgress> {
+export async function syncImap<P>(lib: ImapSink<P>, acc: ImapAccount, opts: SyncOptions = {}): Promise<ImportProgress> {
   const state: ImportProgress = { jobId: opts.jobId ?? 0, file: acc.label, phase: 'leyendo', processed: 0, added: 0, duplicates: 0, failed: 0 }
   const emit = (): void => opts.onProgress?.({ ...state })
   const client = new ImapFlow({
@@ -54,6 +103,7 @@ export async function syncImap(lib: Library, acc: ImapAccount, opts: SyncOptions
   })
   client.on('error', () => { /* se informa al fallar la operacion en curso */ })
   const sourceId = lib.addSource('imap', acc.label, `imap://${acc.id}`)
+  const meta = lib as unknown as ImapSink<never>
   try {
     await client.connect()
     const boxes = orderMailboxes(await client.list())
@@ -67,10 +117,10 @@ export async function syncImap(lib: Library, acc: ImapAccount, opts: SyncOptions
         const mb = client.mailbox
         if (!mb || typeof mb === 'boolean') continue
         const key = metaKey(acc.id, box.path)
-        const prev = getMeta(lib, key)
+        const prev = getMeta(meta, key)
         const validity = String(mb.uidValidity)
         let from = prev && prev.validity === validity ? prev.lastUid + 1 : 1
-        if (!mb.exists) { setMeta(lib, key, { validity, lastUid: prev?.validity === validity ? prev.lastUid : 0 }); continue }
+        if (!mb.exists) { setMeta(meta, key, { validity, lastUid: prev?.validity === validity ? prev.lastUid : 0 }); continue }
         const uids = ((await client.search({ uid: `${from}:*` }, { uid: true })) || []).filter((u) => u >= from).sort((a, b) => a - b)
         const todo = opts.limitPerFolder ? uids.slice(-opts.limitPerFolder) : uids
         state.file = `${acc.label}: ${box.path}`
@@ -80,11 +130,11 @@ export async function syncImap(lib: Library, acc: ImapAccount, opts: SyncOptions
         for (let i = 0; i < todo.length; i += BATCH) {
           if (opts.signal?.aborted) break
           const chunk = todo.slice(i, i + BATCH)
-          const parsed: Awaited<ReturnType<typeof parseRfc822>>[] = []
+          const parsed: P[] = []
           for await (const msg of client.fetch(chunk.join(','), { uid: true, source: true, flags: true }, { uid: true })) {
             try {
               if (!msg.source) { state.failed++; if (!stuckAt) stuckAt = msg.uid; continue }
-              parsed.push(await parseRfc822(msg.source, { defaultFolder: folderPath }, { unread: !msg.flags?.has('\\Seen'), folder: folderPath }))
+              parsed.push(await lib.prepare(msg.source, folderPath, !msg.flags?.has('\\Seen')))
             } catch { state.failed++; if (!stuckAt) stuckAt = msg.uid }
             state.processed++
           }
@@ -92,15 +142,15 @@ export async function syncImap(lib: Library, acc: ImapAccount, opts: SyncOptions
           lib.transaction(() => {
             for (const m of parsed) {
               try {
-                const r = lib.addMessage(sourceId, m)
-                if (r.status === 'added') state.added++
+                const r = lib.add(sourceId, m)
+                if (r === 'added') state.added++
                 else state.duplicates++
               } catch { state.failed++ }
             }
           })
           state.phase = 'leyendo'
           const upTo = stuckAt ? Math.max(0, stuckAt - 1) : chunk[chunk.length - 1]
-          if (!prev || prev.validity !== validity || upTo > prev.lastUid) setMeta(lib, key, { validity, lastUid: upTo })
+          if (!prev || prev.validity !== validity || upTo > prev.lastUid) setMeta(meta, key, { validity, lastUid: upTo })
           emit()
         }
       } finally {
