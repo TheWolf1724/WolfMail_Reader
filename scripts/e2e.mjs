@@ -99,6 +99,21 @@ try {
   check('botones imprimir y responder visibles', await call(`const t=document.body.innerText; return ['Responder','Responder a todos','Reenviar','Imprimir','Exportar a PDF'].every(x=>t.includes(x))`))
   await app.shot(join(out, '05-msg-oscuro.png'))
 
+  // Etiquetas locales: anadir, aparecer en la barra lateral, filtrar y quitar.
+  await call(`const i=document.querySelector('.label-add input'); const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; set.call(i,'Urgente'); i.dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('.label-add button[type=submit]').click()`)
+  await app.sleep(800)
+  check('etiqueta anadida: chip y entrada en la barra lateral', await call(`return (document.querySelector('.chip')?.innerText ?? '').includes('Urgente') && !!document.querySelector('.label-item')`))
+  await call(`document.querySelector('.label-item').click()`)
+  await app.sleep(1000)
+  check('pulsar la etiqueta filtra por ella', await call(`return document.getElementById('q').value.startsWith('etiqueta:') && document.querySelectorAll('[role=option]').length === 1`))
+  await call(`document.querySelector('[role=option]').click()`)
+  await app.sleep(900)
+  await call(`document.querySelector('.chip-x').click()`)
+  await app.sleep(800)
+  check('quitar la etiqueta limpia chip y barra lateral', await call(`return !document.querySelector('.chip') && !document.querySelector('.label-item')`))
+  await call(`const i=document.getElementById('q'); const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; set.call(i,''); i.dispatchEvent(new Event('input',{bubbles:true}))`)
+  await app.sleep(600)
+
   // Ayuda con ?, cierre con Esc y foco devuelto.
   await call(`document.getElementById('q').blur(); document.body.focus()`)
   await key('?')

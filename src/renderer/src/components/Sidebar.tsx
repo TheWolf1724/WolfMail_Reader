@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import type { FolderInfo, SourceInfo } from '../../../core/types'
-import { IconChevron, IconFile, IconFolder, IconMail, IconTrash } from './Icons'
+import type { FolderInfo, LabelCount, SourceInfo } from '../../../core/types'
+import { IconChevron, IconFile, IconFolder, IconMail, IconTag, IconTrash } from './Icons'
 import { useT } from '../i18n'
 
 export interface Scope { sourceId?: number; folderId?: number }
@@ -13,9 +13,11 @@ interface Props {
   onSelect: (s: Scope) => void
   onRemove: (s: SourceInfo) => void
   onLoadFolders: (sourceId: number) => void
+  labels: LabelCount[]
+  onLabel: (label: string) => void
 }
 
-export function Sidebar({ sources, folders, scope, totalMessages, onSelect, onRemove, onLoadFolders }: Props): JSX.Element {
+export function Sidebar({ sources, folders, scope, totalMessages, onSelect, onRemove, onLoadFolders, labels, onLabel }: Props): JSX.Element {
   const t = useT()
   const [open, setOpen] = useState<Set<number>>(new Set(sources.map((s) => s.id)))
   // Los origenes nuevos aparecen desplegados; lo que el usuario pliega despues se respeta.
@@ -125,6 +127,20 @@ export function Sidebar({ sources, folders, scope, totalMessages, onSelect, onRe
           )
         })}
       </ul>
+      {labels.length > 0 && (
+        <>
+          <h2 className="pane-title" id="labels-title">{t('Etiquetas')}</h2>
+          <ul className="label-list" aria-labelledby="labels-title">
+            {labels.map((l) => (
+              <li key={l.label}>
+                <button className="tree-item label-item" onClick={() => onLabel(l.label)} title={l.label}>
+                  <IconTag /><span className="name">{l.label}</span><span className="count">{l.count.toLocaleString()}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </>
   )
 }

@@ -1,5 +1,5 @@
 import type {
-  FolderInfo, ImportProgress, ListFilter, MessageFull, MessageRow, Settings, SourceInfo
+  FolderInfo, ImportProgress, LabelCount, ListFilter, MessageFull, MessageRow, Settings, SourceInfo
 } from '../core/types'
 
 export interface AccountView {
@@ -59,6 +59,9 @@ export interface WolfApi {
   list(filter: ListFilter, offset: number, limit: number): Promise<MessageRow[]>
   getMessage(id: number): Promise<MessageFull | null>
   getThread(threadId: string): Promise<MessageFull[]>
+  addLabel(id: number, label: string): Promise<string[]>
+  removeLabel(id: number, label: string): Promise<string[]>
+  listLabels(): Promise<LabelCount[]>
   markRead(id: number, read: boolean): Promise<void>
   removeSource(id: number): Promise<void>
 
@@ -100,7 +103,7 @@ export interface WolfApi {
 }
 
 export const CHANNELS = [
-  'appInfo', 'stats', 'listSources', 'listFolders', 'count', 'list', 'getMessage', 'getThread', 'markRead',
+  'appInfo', 'stats', 'listSources', 'listFolders', 'count', 'list', 'getMessage', 'getThread', 'markRead', 'addLabel', 'removeLabel', 'listLabels',
   'removeSource', 'pickFiles', 'pickFolder', 'startImport', 'cancelJob', 'saveAttachment', 'saveAllAttachments', 'openAttachment',
   'openExternal', 'exportPdf', 'printMessage', 'replyMessage', 'openReply', 'saveSource', 'getSettings', 'setSettings', 'systemPrefersDark', 'listAccounts',
   'addPasswordAccount', 'startOAuth', 'removeAccount', 'syncAccount', 'checkUpdate', 'installUpdate', 'updateStatus'

@@ -92,7 +92,14 @@ export interface MessageFull extends MessageRow {
   headers: string
   folderPath: string
   labels: string[]
+  /** Etiquetas puestas por el usuario (locales). */
+  userLabels: string[]
   attachments: AttachmentInfo[]
+}
+
+export interface LabelCount {
+  label: string
+  count: number
 }
 
 export interface ListFilter {

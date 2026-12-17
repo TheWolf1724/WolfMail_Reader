@@ -120,3 +120,27 @@ fn miles_de_references_no_bloquean_y_se_unen_por_las_ultimas() {
     assert_eq!(lib.count(&ListFilter { grouped: true, ..Default::default() }).unwrap(), 1);
     assert!(t.elapsed().as_secs() < 5);
 }
+
+#[test]
+fn etiquetas_del_usuario_se_buscan_y_se_limpian() {
+    let (mut lib, _d) = lib_with(&[("a.eml", eml("l1@x", "Uno", "", "x")), ("b.eml", eml("l2@x", "Dos", "", "y"))]);
+    let rows = lib.list(&ListFilter::default(), 0, 10).unwrap();
+    let id = rows.iter().find(|r| r.subject == "Uno").unwrap().id;
+    assert!(lib.add_user_label(id, "  Urgente \u{202e}  cliente ").unwrap());
+    assert!(!lib.add_user_label(id, "Urgente cliente").unwrap()); // repetida
+    assert!(!lib.add_user_label(id, "   ").unwrap()); // vacia
+    assert!(!lib.add_user_label(99999, "x").unwrap()); // mensaje inexistente
+    assert_eq!(lib.get_message(id).unwrap().unwrap().user_labels, vec!["Urgente cliente"]);
+    assert_eq!(q(&lib, "etiqueta:URGENTE"), vec!["Uno"]);
+    assert_eq!(q(&lib, "-etiqueta:urgente"), vec!["Dos"]);
+    assert_eq!(lib.list_user_labels().unwrap()[0].count, 1);
+    for i in 0..30 { lib.add_user_label(id, &format!("t{i}")).unwrap(); }
+    assert_eq!(lib.get_message(id).unwrap().unwrap().user_labels.len(), 20); // tope
+    lib.remove_user_label(id, "urgente cliente").unwrap(); // distinto caso: no borra
+    assert!(lib.get_message(id).unwrap().unwrap().user_labels.contains(&"Urgente cliente".to_string()));
+    lib.remove_user_label(id, "Urgente cliente").unwrap();
+    assert_eq!(q(&lib, "etiqueta:urgente").len(), 0);
+    let src = lib.list_sources().unwrap()[0].id;
+    lib.remove_source(src).unwrap();
+    assert_eq!(lib.list_user_labels().unwrap().len(), 0); // borrado en cascada
+}

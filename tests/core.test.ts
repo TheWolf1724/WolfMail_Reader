@@ -417,3 +417,26 @@ describe('mbox grande y lineas absurdas', () => {
     expect(out.length).toBe(1)
   })
 })
+
+describe('etiquetas del usuario', () => {
+  it('se anaden, buscan con etiqueta:, se limpian y se borran con el origen', async () => {
+    const inbox = join(dir, 'e'); mkdirSync(inbox)
+    writeFileSync(join(inbox, 'a.eml'), eml('l1@x', 'Uno'))
+    writeFileSync(join(inbox, 'b.eml'), eml('l2@x', 'Dos'))
+    await importPaths(lib, [inbox])
+    const id = lib.list({}, 0, 10).find((r) => r.subject === 'Uno')!.id
+    expect(lib.addUserLabel(id, '  Urgente \u202e  cliente ')).toBe(true)
+    expect(lib.addUserLabel(id, 'Urgente cliente')).toBe(false)
+    expect(lib.addUserLabel(id, '   ')).toBe(false)
+    expect(lib.addUserLabel(99999, 'x')).toBe(false)
+    expect(lib.getMessage(id)!.userLabels).toEqual(['Urgente cliente'])
+    expect(lib.list({ query: 'etiqueta:URGENTE' }, 0, 10).map((r) => r.subject)).toEqual(['Uno'])
+    expect(lib.list({ query: '-etiqueta:urgente' }, 0, 10).map((r) => r.subject)).toEqual(['Dos'])
+    for (let i = 0; i < 30; i++) lib.addUserLabel(id, 't' + i)
+    expect(lib.getMessage(id)!.userLabels.length).toBe(20)
+    lib.removeUserLabel(id, 'Urgente cliente')
+    expect(lib.list({ query: 'etiqueta:urgente' }, 0, 10)).toHaveLength(0)
+    lib.removeSource(lib.listSources()[0].id)
+    expect(lib.listUserLabels()).toHaveLength(0)
+  })
+})

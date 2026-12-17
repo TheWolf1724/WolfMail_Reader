@@ -254,6 +254,10 @@ function registerIpc(): void {
   handle('getMessage', (id) => { const m = lib.getMessage(int(id, 'id')); return m ? present(m) : null })
   handle('getThread', (t) => lib.getThread(str(t, 'threadId', 100)).map(present))
   handle('markRead', (id, read) => lib.markRead(int(id, 'id'), read === true))
+  // Etiquetas locales del usuario: solo tocan la biblioteca de WolfMail, nunca la cuenta ni el fichero de origen.
+  handle('addLabel', (id, label) => { const i = int(id, 'id'); lib.addUserLabel(i, str(label, 'label', 200)); return lib.getMessage(i)?.userLabels ?? [] })
+  handle('removeLabel', (id, label) => { const i = int(id, 'id'); lib.removeUserLabel(i, str(label, 'label', 200)); return lib.getMessage(i)?.userLabels ?? [] })
+  handle('listLabels', () => lib.listUserLabels())
   handle('removeSource', (id) => {
     if (activeJob) throw new Error('Hay una importacion en curso: espere a que termine o cancelela.')
     lib.removeSource(int(id, 'sourceId')); lib.compact(); send('dataChanged')

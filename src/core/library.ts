@@ -53,6 +53,11 @@ CREATE TABLE IF NOT EXISTS attachments (
   cid TEXT, inline INTEGER NOT NULL DEFAULT 0, hash TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_att_msg ON attachments (message_id);
+CREATE TABLE IF NOT EXISTS user_labels (
+  message_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE, label TEXT NOT NULL,
+  PRIMARY KEY (message_id, label)
+);
+CREATE INDEX IF NOT EXISTS idx_ulabel ON user_labels (label);
 CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(
   subject, sender, recipients, body, tokenize = 'unicode61 remove_diacritics 2'
 );
@@ -60,6 +65,13 @@ CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(
 
 const fmtAddr = (a: Address): string => (a.name ? `${a.name} <${a.email}>` : a.email)
 const addrText = (list: Address[]): string => list.map(fmtAddr).join(', ')
+
+export const MAX_USER_LABELS = 20
+
+/** Etiqueta valida: texto visible de 1 a 40 caracteres, sin controles ni saltos; espacios colapsados. */
+export function cleanLabel(l: string): string {
+  return String(l ?? '').replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40)
+}
 
 export function makeSnippet(text: string): string {
   return text.replace(/\s+/g, ' ').trim().slice(0, 160)
@@ -389,6 +401,7 @@ export class Library {
       to: JSON.parse(String(r.to_json)), cc: JSON.parse(String(r.cc_json)), bcc: JSON.parse(String(r.bcc_json)),
       text: String(r.body_text), html: (r.body_html as string | null) ?? null, headers: String(r.headers),
       folderPath: String(r.folder_path), labels: JSON.parse(String(r.labels)),
+      userLabels: (this.db.prepare('SELECT label FROM user_labels WHERE message_id = ? ORDER BY label COLLATE NOCASE').all(id) as Row[]).map((x) => String(x.label)),
       attachments: this.getAttachments(id)
     }
   }
@@ -420,6 +433,24 @@ export class Library {
   getThread(threadId: string): MessageFull[] {
     const ids = this.db.prepare('SELECT id FROM messages WHERE thread_id = ? ORDER BY date, id').all(threadId) as Row[]
     return ids.map((r) => this.getMessage(Number(r.id))!).filter(Boolean)
+  }
+
+  /** Etiquetas del usuario (solo locales: nunca se escriben en la cuenta ni en el fichero de origen). */
+  addUserLabel(id: number, label: string): boolean {
+    const l = cleanLabel(label)
+    if (!l) return false
+    const n = this.db.prepare('SELECT COUNT(*) c FROM user_labels WHERE message_id = ?').get(id) as Row
+    if (Number(n.c) >= MAX_USER_LABELS) return false
+    const r = this.db.prepare('INSERT OR IGNORE INTO user_labels (message_id, label) SELECT id, ? FROM messages WHERE id = ?').run(l, id)
+    return Number(r.changes) > 0
+  }
+
+  removeUserLabel(id: number, label: string): void {
+    this.db.prepare('DELETE FROM user_labels WHERE message_id = ? AND label = ?').run(id, cleanLabel(label))
+  }
+
+  listUserLabels(): { label: string; count: number }[] {
+    return (this.db.prepare('SELECT label, COUNT(*) n FROM user_labels GROUP BY label ORDER BY label COLLATE NOCASE').all() as Row[]).map((r) => ({ label: String(r.label), count: Number(r.n) }))
   }
 
   markRead(id: number, read: boolean): void {

@@ -1,6 +1,6 @@
 import { printMsg, replyMsg } from './actions'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { AttachmentInfo, FolderInfo, ImportProgress, ListFilter, MessageFull, MessageRow, Settings, SourceInfo } from '../../core/types'
+import type { AttachmentInfo, FolderInfo, ImportProgress, LabelCount, ListFilter, MessageFull, MessageRow, Settings, SourceInfo } from '../../core/types'
 import { DEFAULT_SETTINGS } from '../../core/types'
 import type { AppInfo } from '../../shared/ipc'
 import { LangContext, translate } from './i18n'
@@ -23,6 +23,7 @@ export function App(): JSX.Element {
   const [systemDark, setSystemDark] = useState(false)
   const [info, setInfo] = useState<AppInfo | null>(null)
   const [sources, setSources] = useState<SourceInfo[]>([])
+  const [labels, setLabels] = useState<LabelCount[]>([])
   const [folders, setFolders] = useState<Record<number, FolderInfo[]>>({})
   const [stats, setStats] = useState({ sources: 0, messages: 0 })
   const [scope, setScope] = useState<Scope>({})
@@ -53,6 +54,7 @@ export function App(): JSX.Element {
     const [s, st] = await Promise.all([window.wolf.listSources(), window.wolf.stats()])
     setSources(s)
     setStats(st)
+    void window.wolf.listLabels().then(setLabels).catch(() => setLabels([]))
     const f: Record<number, FolderInfo[]> = {}
     await Promise.all(s.map(async (x) => { f[x.id] = await window.wolf.listFolders(x.id) }))
     setFolders(f)
@@ -289,6 +291,8 @@ export function App(): JSX.Element {
               <Sidebar sources={sources} folders={folders} scope={scope} totalMessages={stats.messages}
                 onSelect={(s) => { setScope(s); setSelected(null); setShowSide(false); setReadMode(false) }}
                 onRemove={(s) => setModal({ kind: 'remove', s })}
+                labels={labels}
+                onLabel={(l) => { const q = `etiqueta:"${l.replace(/"/g, '')}"`; setScope({}); setSelected(null); setShowSide(false); setReadMode(false); setQueryInput(q); setQuery(q) }}
                 onLoadFolders={(id) => void window.wolf.listFolders(id).then((f) => setFolders((x) => ({ ...x, [id]: f })))} />
             </nav>
             <div className="splitter" role="separator" aria-orientation="vertical" aria-label={t('Ancho de carpetas')} aria-valuenow={widths.side} tabIndex={0}
@@ -315,7 +319,7 @@ export function App(): JSX.Element {
               aria-valuenow={bottom ? widths.listH : widths.list} tabIndex={0} onPointerDown={(e) => startDrag(bottom ? 'listH' : 'list', e)} onKeyDown={splitKey(bottom ? 'listH' : 'list')} />}
             <main className="pane reader-pane" aria-label={t('Lectura del mensaje')}>
               <Reader row={selected} lang={lang} fontScale={settings.fontScale} allowRemoteAlways={false} neverRemote={settings.loadRemoteImages === 'never'} narrow={narrow}
-                onRead={(id) => { setReadIds((s) => new Set(s).add(id)); refreshFolders() }} onBack={() => setReadMode(false)} onLink={askLink} onHeaders={(m) => setModal({ kind: 'headers', m })}
+                onRead={(id) => { setReadIds((s) => new Set(s).add(id)); refreshFolders() }} onBack={() => setReadMode(false)} onLabelsChanged={() => void window.wolf.listLabels().then(setLabels).catch(() => undefined)} onLink={askLink} onHeaders={(m) => setModal({ kind: 'headers', m })}
                 onNotify={notify} onAskOpen={(a) => setModal({ kind: 'attachment', a })} />
             </main>
           </div>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { AttachmentInfo, MessageFull, MessageRow } from '../../../core/types'
 import { avatarColor, formatDate, formatSize, initials, senderLabel } from '../format'
 import { HtmlBody } from './HtmlBody'
-import { IconBack, IconClip, IconCode, IconPrint, IconReply, IconSave } from './Icons'
+import { IconBack, IconClip, IconClose, IconCode, IconPrint, IconReply, IconSave, IconTag } from './Icons'
 import { printMsg, replyMsg } from '../actions'
 import { useT } from '../i18n'
 
@@ -19,11 +19,44 @@ interface Props {
   onHeaders: (m: MessageFull) => void
   onNotify: (msg: string) => void
   onAskOpen: (a: AttachmentInfo) => void
+  onLabelsChanged: () => void
+}
+
+/** Etiquetas locales del usuario: chips con boton para quitar y un campo para anadir (maximo 20 por mensaje). */
+function LabelsBar({ m, onChange }: { m: MessageFull; onChange: (id: number, labels: string[]) => void }): JSX.Element {
+  const t = useT()
+  const [draft, setDraft] = useState('')
+  const add = async (): Promise<void> => {
+    const l = draft.trim()
+    if (!l) return
+    setDraft('')
+    try { onChange(m.id, await window.wolf.addLabel(m.id, l)) } catch { /* se mantiene lo mostrado */ }
+  }
+  const remove = async (l: string): Promise<void> => { try { onChange(m.id, await window.wolf.removeLabel(m.id, l)) } catch { /* nada */ } }
+  return (
+    <div className="labels-bar" role="group" aria-label={t('Etiquetas del mensaje')}>
+      <IconTag width={16} height={16} aria-hidden="true" />
+      <ul className="chips">
+        {m.userLabels.map((l) => (
+          <li className="chip" key={l}>
+            <span>{l}</span>
+            <button className="chip-x" aria-label={`${t('Quitar etiqueta')}: ${l}`} title={t('Quitar etiqueta')} onClick={() => void remove(l)}><IconClose width={12} height={12} aria-hidden="true" /></button>
+          </li>
+        ))}
+      </ul>
+      {m.userLabels.length < 20 && (
+        <form className="label-add" onSubmit={(e) => { e.preventDefault(); void add() }}>
+          <input value={draft} maxLength={40} onChange={(e) => setDraft(e.target.value)} aria-label={t('Añadir etiqueta')} placeholder={t('Añadir etiqueta')} />
+          <button className="btn" type="submit" disabled={!draft.trim()}>{t('Añadir')}</button>
+        </form>
+      )}
+    </div>
+  )
 }
 
 const fmtAddr = (a: { name: string; email: string }): string => (a.name ? `${a.name} <${a.email}>` : a.email)
 
-export function Reader({ row, lang, fontScale, allowRemoteAlways, neverRemote, narrow, onBack, onRead, onLink, onHeaders, onNotify, onAskOpen }: Props): JSX.Element {
+export function Reader({ row, lang, fontScale, allowRemoteAlways, neverRemote, narrow, onBack, onRead, onLink, onHeaders, onNotify, onAskOpen, onLabelsChanged }: Props): JSX.Element {
   const t = useT()
   const [thread, setThread] = useState<MessageFull[]>([])
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
@@ -91,6 +124,7 @@ export function Reader({ row, lang, fontScale, allowRemoteAlways, neverRemote, n
               </button>
               {open && (
                 <div className="msg-body" id={bodyId}>
+                  <LabelsBar m={m} onChange={(id, labels) => { setThread((th) => th.map((x) => (x.id === id ? { ...x, userLabels: labels } : x))); onLabelsChanged() }} />
                   <dl className="hdr-table">
                     <dt>{t('De')}</dt><dd>{fmtAddr({ name: m.fromName, email: m.fromEmail })}</dd>
                     {m.to.length > 0 && <><dt>{t('Para')}</dt><dd>{m.to.map(fmtAddr).join(', ')}</dd></>}

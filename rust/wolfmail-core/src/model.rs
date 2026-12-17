@@ -80,7 +80,10 @@ pub struct MessageFull {
     pub row: MessageRow,
     pub to: Vec<Address>, pub cc: Vec<Address>, pub bcc: Vec<Address>,
     pub text: String, pub html: Option<String>, pub headers: String, pub folder_path: String,
-    pub labels: Vec<String>, pub attachments: Vec<AttachmentInfo>,
+    pub labels: Vec<String>,
+    /// Etiquetas puestas por el usuario (locales).
+    pub user_labels: Vec<String>,
+    pub attachments: Vec<AttachmentInfo>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -98,3 +101,6 @@ pub struct ImportProgress {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
 }
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct LabelCount { pub label: String, pub count: i64 }

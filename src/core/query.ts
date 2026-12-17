@@ -146,16 +146,18 @@ export function queryToSql(q: ParsedQuery): SqlPart {
     where.push(`m.folder_id IN (SELECT id FROM folders WHERE wm_fold(path) LIKE ? ESCAPE '\\')`)
     params.push(like(v))
   }
+  // `etiqueta:` busca en las etiquetas de origen (Gmail...) y en las del usuario.
+  const hasLabel = `(wm_fold(m.labels) LIKE ? ESCAPE '\\' OR EXISTS (SELECT 1 FROM user_labels u WHERE u.message_id = m.id AND wm_fold(u.label) LIKE ? ESCAPE '\\'))`
   for (const v of q.label) {
-    where.push(`wm_fold(m.labels) LIKE ? ESCAPE '\\'`)
-    params.push(like(v))
+    where.push(hasLabel)
+    params.push(like(v), like(v))
   }
   for (const v of q.not.from) { where.push(`NOT (wm_fold(m.from_email) LIKE ? ESCAPE '\\' OR wm_fold(m.from_name) LIKE ? ESCAPE '\\')`); params.push(like(v), like(v)) }
   for (const v of q.not.to) { where.push(`NOT (wm_fold(m.to_text) LIKE ? ESCAPE '\\' OR wm_fold(m.cc_text) LIKE ? ESCAPE '\\')`); params.push(like(v), like(v)) }
   for (const v of q.not.subject) { where.push(`wm_fold(m.subject) NOT LIKE ? ESCAPE '\\'`); params.push(like(v)) }
   for (const v of q.not.attachment) { where.push(`NOT EXISTS (SELECT 1 FROM attachments a WHERE a.message_id = m.id AND wm_fold(a.name) LIKE ? ESCAPE '\\')`); params.push(like(v)) }
   for (const v of q.not.folder) { where.push(`m.folder_id NOT IN (SELECT id FROM folders WHERE wm_fold(path) LIKE ? ESCAPE '\\')`); params.push(like(v)) }
-  for (const v of q.not.label) { where.push(`wm_fold(m.labels) NOT LIKE ? ESCAPE '\\'`); params.push(like(v)) }
+  for (const v of q.not.label) { where.push(`NOT ${hasLabel}`); params.push(like(v), like(v)) }
   if (q.before !== null) { where.push('m.date < ?'); params.push(q.before) }
   if (q.after !== null) { where.push('m.date >= ?'); params.push(q.after) }
   if (q.hasAttachment) where.push('m.has_attachments = 1')

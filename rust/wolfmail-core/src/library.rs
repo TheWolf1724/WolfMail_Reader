@@ -16,6 +16,14 @@ const SCHEMA_VERSION: &str = "1";
 
 pub const SCHEMA: &str = include_str!("schema.sql");
 
+pub const MAX_USER_LABELS: i64 = 20;
+
+/// Etiqueta valida: 1 a 40 caracteres visibles, sin controles ni marcas bidi; espacios colapsados.
+pub fn clean_label(l: &str) -> String {
+    let s: String = l.chars().map(|c| if c.is_control() || matches!(c, '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}') { ' ' } else { c }).collect();
+    s.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(40).collect::<String>().trim().to_string()
+}
+
 pub type Result<T> = std::result::Result<T, String>;
 fn e<T: std::fmt::Display>(x: T) -> String { x.to_string() }
 
@@ -362,8 +370,14 @@ impl Library {
         let Some((row, to, cc, bcc, text, html, headers, folder_path, labels)) = r else { return Ok(None) };
         Ok(Some(MessageFull {
             row, to: serde_json::from_str(&to).unwrap_or_default(), cc: serde_json::from_str(&cc).unwrap_or_default(), bcc: serde_json::from_str(&bcc).unwrap_or_default(),
-            text, html, headers, folder_path, labels: serde_json::from_str(&labels).unwrap_or_default(), attachments: self.get_attachments(id)?,
+            text, html, headers, folder_path, labels: serde_json::from_str(&labels).unwrap_or_default(), user_labels: self.user_labels_of(id)?, attachments: self.get_attachments(id)?,
         }))
+    }
+
+    fn user_labels_of(&self, id: i64) -> Result<Vec<String>> {
+        let mut st = self.conn.prepare_cached("SELECT label FROM user_labels WHERE message_id = ? ORDER BY label COLLATE NOCASE").map_err(e)?;
+        let v = st.query_map([id], |r| r.get(0)).map_err(e)?.flatten().collect();
+        Ok(v)
     }
 
     pub fn get_attachments(&self, message_id: i64) -> Result<Vec<AttachmentInfo>> {
@@ -388,6 +402,27 @@ impl Library {
         let mut out = vec![];
         for id in ids { if let Some(m) = self.get_message(id)? { out.push(m); } }
         Ok(out)
+    }
+
+    /// Etiquetas del usuario (solo locales). Devuelve `true` si se anadio.
+    pub fn add_user_label(&self, id: i64, label: &str) -> Result<bool> {
+        let l = clean_label(label);
+        if l.is_empty() { return Ok(false); }
+        let n: i64 = self.conn.query_row("SELECT COUNT(*) FROM user_labels WHERE message_id = ?", [id], |r| r.get(0)).map_err(e)?;
+        if n >= MAX_USER_LABELS { return Ok(false); }
+        let c = self.conn.execute("INSERT OR IGNORE INTO user_labels (message_id, label) SELECT id, ? FROM messages WHERE id = ?", params![l, id]).map_err(e)?;
+        Ok(c > 0)
+    }
+
+    pub fn remove_user_label(&self, id: i64, label: &str) -> Result<()> {
+        self.conn.execute("DELETE FROM user_labels WHERE message_id = ? AND label = ?", params![id, clean_label(label)]).map_err(e)?;
+        Ok(())
+    }
+
+    pub fn list_user_labels(&self) -> Result<Vec<LabelCount>> {
+        let mut st = self.conn.prepare("SELECT label, COUNT(*) FROM user_labels GROUP BY label ORDER BY label COLLATE NOCASE").map_err(e)?;
+        let v = st.query_map([], |r| Ok(LabelCount { label: r.get(0)?, count: r.get(1)? })).map_err(e)?.flatten().collect();
+        Ok(v)
     }
 
     pub fn mark_read(&self, id: i64, read: bool) -> Result<()> {

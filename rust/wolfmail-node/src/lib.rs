@@ -62,6 +62,15 @@ impl NativeLibrary {
     pub fn get_thread(&self, thread_id: String) -> Result<Value> { g(|| { val(&self.l()?.get_thread(&thread_id).map_err(err)?) }) }
 
     #[napi]
+    pub fn add_user_label(&self, id: i64, label: String) -> Result<bool> { g(|| self.l()?.add_user_label(id, &label).map_err(err)) }
+
+    #[napi]
+    pub fn remove_user_label(&self, id: i64, label: String) -> Result<()> { g(|| self.l()?.remove_user_label(id, &label).map_err(err)) }
+
+    #[napi]
+    pub fn list_user_labels(&self) -> Result<Value> { g(|| val(&self.l()?.list_user_labels().map_err(err)?)) }
+
+    #[napi]
     pub fn mark_read(&self, id: i64, read: bool) -> Result<()> { g(|| { self.l()?.mark_read(id, read).map_err(err) }) }
 
     #[napi]

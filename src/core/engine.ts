@@ -20,6 +20,9 @@ export interface LibraryApi {
   getMessage(id: number): MessageFull | null
   getThread(threadId: string): MessageFull[]
   markRead(id: number, read: boolean): void
+  addUserLabel(id: number, label: string): boolean
+  removeUserLabel(id: number, label: string): void
+  listUserLabels(): { label: string; count: number }[]
   removeSource(id: number): void
   compact(): number
   readAttachment(id: number): { info: { id: number; messageId: number; name: string; mime: string; size: number; cid: string | null; inline: boolean }; data: Buffer } | null

@@ -22,3 +22,4 @@ export const IconMenu = (p: P) => <svg {...base} {...p}><path d="M4 7h16M4 12h16
 export const IconBack = (p: P) => <svg {...base} {...p}><path d="m15 6-6 6 6 6" /></svg>
 export const IconHelp = (p: P) => <svg {...base} {...p}><circle cx="12" cy="12" r="9" /><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01" /></svg>
 export const IconThread = (p: P) => <svg {...base} {...p}><path d="M4 5h12v9H8l-4 4zM20 9v10l-4-3h-6" /></svg>
+export const IconTag = (p: P) => <svg {...base} {...p}><path d="M3 12V4h8l10 10-8 8zM7.5 8.5h.01" /></svg>

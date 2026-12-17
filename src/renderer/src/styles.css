@@ -260,3 +260,15 @@ table.keys td:first-child { white-space: nowrap; width: 40%; }
   .toolbar, .sidebar, .list-pane, .status, .splitter, .actions { display: none !important; }
   body { overflow: visible; }
 }
+
+/* Etiquetas locales */
+.labels-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; color: var(--text-muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.chip { display: inline-flex; align-items: center; gap: 2px; padding: 0 2px 0 10px; min-height: 28px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); font-size: 0.87rem; }
+.chip-x { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 0; border-radius: 14px; background: transparent; color: var(--text-muted); cursor: pointer; }
+.chip-x:hover { background: var(--hover, rgba(127,127,127,.18)); color: var(--text); }
+.label-add { display: inline-flex; gap: 6px; align-items: center; }
+.label-add input { min-height: 32px; width: 10rem; padding: 0 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; }
+.label-list { list-style: none; margin: 0; padding: 0 6px 12px; }
+.label-item { width: 100%; border: 0; background: transparent; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+@media (forced-colors: active) { .chip, .chip-x { border: 1px solid ButtonText; } }

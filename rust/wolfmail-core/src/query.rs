@@ -129,13 +129,15 @@ pub fn query_to_sql(q: &ParsedQuery) -> SqlPart {
     one(&mut w, &mut p, r"wm_fold(m.subject) LIKE ? ESCAPE '\'", &q.subject);
     one(&mut w, &mut p, r"EXISTS (SELECT 1 FROM attachments a WHERE a.message_id = m.id AND wm_fold(a.name) LIKE ? ESCAPE '\')", &q.attachment);
     one(&mut w, &mut p, r"m.folder_id IN (SELECT id FROM folders WHERE wm_fold(path) LIKE ? ESCAPE '\')", &q.folder);
-    one(&mut w, &mut p, r"wm_fold(m.labels) LIKE ? ESCAPE '\'", &q.label);
+    // `etiqueta:` busca en las etiquetas de origen (Gmail...) y en las del usuario.
+    const HAS_LABEL: &str = r"(wm_fold(m.labels) LIKE ? ESCAPE '\' OR EXISTS (SELECT 1 FROM user_labels u WHERE u.message_id = m.id AND wm_fold(u.label) LIKE ? ESCAPE '\'))";
+    two(&mut w, &mut p, HAS_LABEL, &q.label);
     two(&mut w, &mut p, r"NOT (wm_fold(m.from_email) LIKE ? ESCAPE '\' OR wm_fold(m.from_name) LIKE ? ESCAPE '\')", &q.not.from);
     two(&mut w, &mut p, r"NOT (wm_fold(m.to_text) LIKE ? ESCAPE '\' OR wm_fold(m.cc_text) LIKE ? ESCAPE '\')", &q.not.to);
     one(&mut w, &mut p, r"wm_fold(m.subject) NOT LIKE ? ESCAPE '\'", &q.not.subject);
     one(&mut w, &mut p, r"NOT EXISTS (SELECT 1 FROM attachments a WHERE a.message_id = m.id AND wm_fold(a.name) LIKE ? ESCAPE '\')", &q.not.attachment);
     one(&mut w, &mut p, r"m.folder_id NOT IN (SELECT id FROM folders WHERE wm_fold(path) LIKE ? ESCAPE '\')", &q.not.folder);
-    one(&mut w, &mut p, r"wm_fold(m.labels) NOT LIKE ? ESCAPE '\'", &q.not.label);
+    two(&mut w, &mut p, &format!("NOT {HAS_LABEL}"), &q.not.label);
     if let Some(b) = q.before { w.push("m.date < ?".into()); p.push(Value::Integer(b)); }
     if let Some(a) = q.after { w.push("m.date >= ?".into()); p.push(Value::Integer(a)); }
     if q.has_attachment { w.push("m.has_attachments = 1".into()); }

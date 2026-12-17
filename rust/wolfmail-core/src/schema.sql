@@ -37,6 +37,11 @@ CREATE TABLE IF NOT EXISTS attachments (
   cid TEXT, inline INTEGER NOT NULL DEFAULT 0, hash TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_att_msg ON attachments (message_id);
+CREATE TABLE IF NOT EXISTS user_labels (
+  message_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE, label TEXT NOT NULL,
+  PRIMARY KEY (message_id, label)
+);
+CREATE INDEX IF NOT EXISTS idx_ulabel ON user_labels (label);
 CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(
   subject, sender, recipients, body, tokenize = 'unicode61 remove_diacritics 2'
 );
