@@ -188,6 +188,20 @@ function createWindow(): void {
   else void win.loadFile(join(__dirname, '../renderer/index.html'))
 }
 
+const MENU_EN: Record<string, string> = {
+  'Archivo': 'File', 'Abrir archivos...': 'Open files...', 'Abrir carpeta...': 'Open folder...', 'Cuentas...': 'Accounts...',
+  'Imprimir mensaje...': 'Print message...', 'Responder': 'Reply', 'Responder a todos': 'Reply all', 'Reenviar': 'Forward', 'Salir': 'Quit',
+  'Edicion': 'Edit', 'Deshacer': 'Undo', 'Rehacer': 'Redo', 'Cortar': 'Cut', 'Copiar': 'Copy', 'Pegar': 'Paste', 'Seleccionar todo': 'Select all', 'Buscar': 'Search',
+  'Ver': 'View', 'Ajustes...': 'Settings...', 'Aumentar zoom': 'Zoom in', 'Reducir zoom': 'Zoom out', 'Zoom normal': 'Actual size', 'Pantalla completa': 'Full screen',
+  'Ayuda': 'Help', 'Atajos de teclado': 'Keyboard shortcuts', 'Acerca de WolfMail': 'About WolfMail'
+}
+
+/** Traduce las etiquetas del menu segun el idioma de los ajustes (la plantilla se escribe en espanol). */
+function localizeMenu(items: MenuItemConstructorOptions[], lang: string): MenuItemConstructorOptions[] {
+  if (lang !== 'en') return items
+  return items.map((i) => ({ ...i, label: i.label ? (MENU_EN[i.label] ?? i.label) : i.label, submenu: Array.isArray(i.submenu) ? localizeMenu(i.submenu as MenuItemConstructorOptions[], lang) : i.submenu }))
+}
+
 function buildMenu(): void {
   const action = (a: string) => (): void => send('menu', a)
   const t: MenuItemConstructorOptions[] = [
@@ -217,7 +231,7 @@ function buildMenu(): void {
       { label: 'Acerca de WolfMail', click: action('about') }
     ] }
   ]
-  Menu.setApplicationMenu(Menu.buildFromTemplate(t))
+  Menu.setApplicationMenu(Menu.buildFromTemplate(localizeMenu(t, store?.settings.language ?? 'es')))
 }
 
 // ---------- IPC ----------
@@ -377,8 +391,10 @@ function registerIpc(): void {
     if (typeof p.checkUpdates === 'boolean') clean.checkUpdates = p.checkUpdates
     if (p.replyQuote === 'rich' || p.replyQuote === 'text') clean.replyQuote = p.replyQuote
     if (p.readingPane === 'right' || p.readingPane === 'bottom') clean.readingPane = p.readingPane
+    const prevLang = store.settings.language
     const s = store.setSettings(clean)
     nativeTheme.themeSource = s.theme
+    if (s.language !== prevLang) buildMenu()
     return s
   })
   handle('systemPrefersDark', () => nativeTheme.shouldUseDarkColors)

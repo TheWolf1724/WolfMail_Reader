@@ -60,18 +60,21 @@ Tema claro por defecto. El tema oscuro y el automático (según el sistema) est�
 
 ## Desarrollo
 
-Requisitos: Node.js 24 o superior.
+Requisitos: Node.js 24 o superior. Para el motor nativo (opcional en desarrollo, incluido en los paquetes): Rust (`rustup`) y, para el `.exe` desde Linux, `cargo-xwin`.
 
 ```bash
 npm install
 npm run dev          # aplicación en modo desarrollo
 npm test             # pruebas del núcleo (vitest)
 npm run typecheck
-npm run dist:linux   # .deb y AppImage en release/
+npm run build:native # compila el motor Rust (rust/) a native/*.node
+npm run dist:linux   # .deb y AppImage en release/ (compila antes el motor nativo)
 npm run dist:win     # instalador NSIS y portable en release/
 ```
 
 Prueba de humo de la aplicación real (Linux, con Xvfb): `xvfb-run -a node scripts/e2e.mjs`.
+
+Motor: la lectura de correo, la biblioteca SQLite y la búsqueda existen en Rust (`rust/wolfmail-core`, módulo nativo `rust/wolfmail-node`, unas 4 veces más rápido al importar y con mucha menos memoria) y en TypeScript (`src/core`); la aplicación usa Rust y, si el módulo no carga, vuelve sola a TypeScript (`WOLFMAIL_ENGINE=ts|rust` fuerza uno). Pruebas Rust: `cd rust && cargo test`; pruebas que comparan ambos motores: `npm test`. Plan de desarrollo: `docs/PLAN-SPRINTS.md`.
 
 Estructura: `src/core` (lectores, biblioteca SQLite, IMAP, OAuth; sin dependencias de Electron y con pruebas), `src/main` (proceso principal), `src/preload` (puente seguro), `src/renderer` (interfaz React), `docs/`, `tests/`.
 
