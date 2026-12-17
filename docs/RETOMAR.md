@@ -61,6 +61,8 @@ Si falta el binario de Electron tras `npm ci`: `node node_modules/electron/insta
 - Los commits usan el correo `noreply` de GitHub, no un correo personal (ver seccion 8).
 
 ## 6. Pendiente (por prioridad)
+**Migracion a Rust (en curso, sin publicar):** sprints S1-S5 hechos en `main` local (ver `docs/PLAN-SPRINTS.md` y la bitacora). Falta: (a) crear token nuevo de GitHub y subir los commits (el push daba 403), (b) empaquetar el `.exe` con el modulo nativo y probarlo bajo Wine/Windows real, (c) publicar 0.9.0 siguiendo la seccion 3, (d) IMAP completo en Rust (hoy solo guarda por Rust; la red es `imapflow`), (e) campana larga de pruebas con 300.000 mensajes, (f) decision sobre Tauri (S9).
+
 Necesita al usuario o un entorno real:
 1. Pegar la cita con formato (Ctrl+V) en **Gmail real**; si no acepta bien, valorar abrir la redaccion de Gmail o un `.eml` con `X-Unsent: 1` para Outlook.
 2. Probar IMAP y OAuth con **cuentas reales** (Google y Microsoft; la redireccion es `http://localhost:puerto/callback`, escucha en 127.0.0.1 y ::1; guia en `CUENTAS.md`).
