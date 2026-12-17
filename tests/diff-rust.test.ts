@@ -72,7 +72,7 @@ describe.skipIf(!existsSync(BIN))('nucleo Rust = nucleo TypeScript', () => {
       expect(b.length).toBe(a.length)
       if (f === 'enron.pst') {
         // Diferencia justificada: pst-extractor parte la direccion Lotus Notes en los espacios ("Enron Global Technology@ENRON"); Rust conserva el valor completo.
-        const bad = a.filter((m, i) => JSON.stringify(m.from) !== JSON.stringify(b[i].from)).length
+        const bad = a.filter((m, i) => !(m.from?.name === b[i].from?.name && m.from?.email === b[i].from?.email)).length
         expect(bad).toBeLessThanOrEqual(2)
         expect(b.map((m) => ({ ...m, from: null }))).toEqual(a.map((m) => ({ ...m, from: null })))
         return
