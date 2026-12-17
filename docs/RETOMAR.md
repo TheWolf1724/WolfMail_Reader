@@ -99,4 +99,4 @@ Ideas aceptadas para el futuro:
 - El autor guarda una copia privada de lo anterior fuera de GitHub (fichero `WolfMail-CLAVES-Y-TOKENS-PRIVADO.txt` en su escritorio).
 
 ## 10. Mapa de documentos
-- `README.md` uso y descarga · `CHANGELOG.md` historial · `docs/DISENO.md` diseno y accesibilidad · `docs/CONSTRUCCION.md` empaquetado · `docs/CUENTAS.md` IMAP/OAuth · `docs/memoria/estado.md` bitacora de estado · `CLAUDE.md` reglas para el asistente.
+- `docs/MIGRACION-RUST.md` medidas de partida y plan de migracion a Rust (sin decidir) · `README.md` uso y descarga · `CHANGELOG.md` historial · `docs/DISENO.md` diseno y accesibilidad · `docs/CONSTRUCCION.md` empaquetado · `docs/CUENTAS.md` IMAP/OAuth · `docs/memoria/estado.md` bitacora de estado · `CLAUDE.md` reglas para el asistente.
