@@ -165,7 +165,7 @@ impl Pst {
                 let mut out = vec![];
                 if let Some(t) = m.attachment_table() {
                     for (aid, _) in rows(t.as_ref(), &[]) {
-                        if let Ok(a) = UnicodeAttachment::read(m.clone(), NodeId::from(aid), None) { if let Some(x) = convert_attachment(a.as_ref()) { out.push(x); } }
+                        if let Ok(a) = UnicodeAttachment::read(m.clone(), NodeId::from(aid), None) { if let Some(x) = convert_attachment(a.as_ref(), opts) { out.push(x); } }
                     }
                 }
                 (m, out)
@@ -175,7 +175,7 @@ impl Pst {
                 let mut out = vec![];
                 if let Some(t) = m.attachment_table() {
                     for (aid, _) in rows(t.as_ref(), &[]) {
-                        if let Ok(a) = AnsiAttachment::read(m.clone(), NodeId::from(aid), None) { if let Some(x) = convert_attachment(a.as_ref()) { out.push(x); } }
+                        if let Ok(a) = AnsiAttachment::read(m.clone(), NodeId::from(aid), None) { if let Some(x) = convert_attachment(a.as_ref(), opts) { out.push(x); } }
                     }
                 }
                 (m, out)
@@ -189,11 +189,20 @@ fn is_mail(class: Option<&str>) -> bool {
     match class { None | Some("") | Some("IPM") => true, Some(c) => { let l = c.to_ascii_lowercase(); ["ipm.note", "ipm.post", "report", "ipm.schedule.meeting"].iter().any(|p| l.starts_with(p)) } }
 }
 
-fn convert_attachment(a: &dyn Attachment) -> Option<NormalizedAttachment> {
+fn convert_attachment(a: &dyn Attachment, opts: &ParseOptions) -> Option<NormalizedAttachment> {
     let p = a.properties();
     let cp = 1252;
-    let data = match a.data()? { AttachmentData::Binary(b) => b.buffer().to_vec(), AttachmentData::Message(_) => return None };
     let s = |id| string(p.get(id), cp).filter(|x| !x.is_empty());
+    let data = match a.data()? {
+        AttachmentData::Binary(b) => b.buffer().to_vec(),
+        // Mensaje incrustado: se convierte en un .eml adjunto (sin sus propios adjuntos, que este lector no recorre).
+        AttachmentData::Message(m) => {
+            let inner = convert(m.as_ref(), vec![], "", opts);
+            let name = s(ATTACH_LONG_FILENAME).or_else(|| s(ATTACH_FILENAME)).or_else(|| s(DISPLAY_NAME)).or_else(|| Some(inner.subject.clone()).filter(|x| !x.is_empty())).unwrap_or_else(|| "mensaje".into());
+            let data = crate::compose::compose_eml(&inner);
+            return Some(NormalizedAttachment { name: if name.to_ascii_lowercase().ends_with(".eml") { name } else { format!("{name}.eml") }, mime: "message/rfc822".into(), size: data.len(), cid: None, inline: false, data });
+        }
+    };
     let cid = s(ATTACH_CONTENT_ID).map(|c| c.trim_matches(['<', '>']).to_string()).filter(|c| !c.is_empty());
     let _ = ATTACH_DATA;
     Some(NormalizedAttachment {

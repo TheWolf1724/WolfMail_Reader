@@ -1,6 +1,7 @@
 //! Nucleo de WolfMail: lectura de correo (solo lectura). Sin UI ni red.
 #![forbid(unsafe_code)]
 
+pub mod compose;
 pub mod date;
 pub mod detect;
 pub mod importer;
