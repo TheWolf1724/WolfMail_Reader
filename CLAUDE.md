@@ -2,6 +2,8 @@
 
 Lector de correo de solo lectura (msg, eml, mbox, pst, ost; cuentas IMAP Google/Outlook) para Windows y Linux. Electron + TypeScript + React. Autor de la marca: TheWolf1724.
 
+**Retomar en otro equipo: leer `docs/RETOMAR.md`** (publicacion, pendiente, ideas y descartes).
+
 ## Comandos
 - `npm install` / `npm run dev` / `npm run build`
 - `npm test` (vitest, núcleo) y `npm run typecheck`
@@ -31,3 +33,6 @@ Lector de correo de solo lectura (msg, eml, mbox, pst, ost; cuentas IMAP Google/
 ## Antes de publicar
 - `xvfb-run -a node scripts/smoke-pkg.mjs release/WolfMail-X.Y.Z-linux-portable.AppImage` (arranca el paquete real y comprueba que la interfaz carga). Obligatorio: un fuse mal puesto ya dejo 3 versiones con la ventana en blanco.
 - Subir a la release tambien `latest.yml`, `latest-linux.yml` y el `.blockmap` del setup (el actualizador los necesita).
+
+## Privacidad (repo publico)
+Nunca subir correos reales, capturas con datos reales, rutas personales, claves ni tokens. Los commits usan el correo `noreply` de GitHub. Las credenciales viven fuera del repo (ver `docs/RETOMAR.md`, seccion 9).

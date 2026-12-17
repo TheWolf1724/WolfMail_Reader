@@ -5,7 +5,7 @@ metadata:
   type: project
 ---
 
-Ultima actualizacion: 2026-11-25 (v0.4.0 publicada; releases en GitHub: 0.4.0 y 0.3.3). **RETOMAR** desde "Pendiente".
+Bitacora historica. **El estado vigente y el punto de RETOMAR estan en `docs/RETOMAR.md`** (v0.8.3).
 
 ## Hecho (v0.3.0 barra de acciones y revision de codigo; v0.2.0: imprimir y responder via mailto; repo https://github.com/TheWolf1724/WolfMail_Reader, releases con max. 2 versiones por sistema)
 ## Hecho (v0.1.0)
