@@ -53,7 +53,10 @@ impl Library {
         conn.create_scalar_function("wm_fold", 1, FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC, |ctx| {
             Ok(match ctx.get_raw(0) {
                 rusqlite::types::ValueRef::Text(t) => Value::Text(fold(&String::from_utf8_lossy(t))),
-                v => Value::from(v),
+                rusqlite::types::ValueRef::Null => Value::Null,
+                rusqlite::types::ValueRef::Integer(i) => Value::Integer(i),
+                rusqlite::types::ValueRef::Real(r) => Value::Real(r),
+                rusqlite::types::ValueRef::Blob(b) => Value::Blob(b.to_vec()),
             })
         }).map_err(e)?;
         conn.execute_batch("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 15000; PRAGMA cache_size = -65536; PRAGMA temp_store = MEMORY; PRAGMA mmap_size = 268435456;").map_err(e)?;
