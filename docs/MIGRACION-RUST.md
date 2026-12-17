@@ -168,3 +168,11 @@ Trabajo de una persona a tiempo completo: fase 0: 1-2 semanas; fase 1: 3-4; fase
 
 ## 8. Alternativa recomendada si se quiere ganar sin reescribir todo
 Mantener Electron y mover a Rust solo lo que mas gana: **importacion y parsers** (como modulo nativo o proceso auxiliar). Mejora velocidad (23-25 s a <= 8 s), seguridad frente a ficheros hostiles y tamano de la biblioteca, sin tocar impresion, interfaz ni actualizador. No reduce el tamano del instalador ni la memoria base.
+
+## 1c. Fase 0 (spike de Tauri, 2026-12-17) - `rust/tauri-spike`
+Resultados medidos en Linux (Xvfb, WebKitGTK 2.52):
+- Binario Linux: **3,5 MB**. `.exe` de Windows compilado **desde Linux con `cargo-xwin`** (sin GitHub Actions): **3,1 MB**, PE32+ x86-64.
+- Memoria en reposo (PSS, ventana vacia): **~190-300 MB entre los 3 procesos** (app 93 MB, WebKitWebProcess 77-179 MB, red 21 MB). Es similar a Electron en reposo; la ganancia de Tauri esta en el instalador, no en la RAM.
+- Comprobado por IPC desde la propia pagina: comando Rust (`invoke`) OK; portapapeles con `text/html`+`text/plain` OK; iframe `sandbox="allow-same-origin"` renderiza el cuerpo y **no ejecuta scripts**; `window.print` existe.
+- NO probado: .exe en Windows real (necesita WebView2), impresion a PDF real, arrastrar y soltar, actualizador firmado, lector de pantalla, captura visual (Xvfb no mostro la ventana).
+- Veredicto parcial: viable, pero el beneficio de Tauri es sobre todo el tamano (117 MB -> ~15-25 MB); la RAM no mejora. Decision final tras probar impresion/PDF y el actualizador. El nucleo Rust (GO) es independiente.

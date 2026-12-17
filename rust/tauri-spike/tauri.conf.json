@@ -1,0 +1,9 @@
+{
+  "productName": "WolfMailSpike",
+  "version": "0.0.1",
+  "identifier": "dev.wolfmail.spike",
+  "build": { "frontendDist": "./dist" },
+  "app": { "windows": [{ "title": "WolfMail", "width": 900, "height": 600 }],
+    "security": { "csp": "default-src 'self'; frame-src 'self' about: data:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:" } },
+  "bundle": { "active": false }
+}
