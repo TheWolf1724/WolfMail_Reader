@@ -32,6 +32,9 @@ Si falta el binario de Electron tras `npm ci`: `node node_modules/electron/insta
 7. **Maximo 2 releases** en GitHub: borrar la mas antigua con `gh release delete vX.Y.Z --cleanup-tag -y`.
 8. Commit y `git push origin main`.
 
+### Publicar con un comando
+`node scripts/release.mjs --dry-run` comprueba paquetes, hashes de `latest*.yml`, CHANGELOG, git limpio y permiso de push; sin `--dry-run` hace push, `gh release create` con los 7 ficheros y deja solo 2 releases. Antes: quitar "(preparada, sin publicar)" del titulo de la version en `CHANGELOG.md` y commitear.
+
 ### Motor nativo Rust (desde 0.9.0)
 - Requiere el toolchain de Rust (`rustup`), y para Windows `cargo install cargo-xwin` + `rustup target add x86_64-pc-windows-msvc` (sin Wine). `npm run build:native` compila Linux y Windows a `native/*.node` (ignorado por git) y **escribe `src/core/native-hashes.ts`** (hash que verifica la app empaquetada).
 - `npm run dist:*` ya llama a `build:native`. Despues de empaquetar: `git checkout src/core/native-hashes.ts` para no versionar hashes locales.
