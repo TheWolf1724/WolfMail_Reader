@@ -132,6 +132,25 @@ impl Library {
         Ok(())
     }
 
+    /// Marca un origen como temporal: `purge_temporary` lo elimina (al arrancar y al salir).
+    pub fn mark_temporary(&self, source_id: i64) -> Result<()> { self.set_meta(&format!("temp:{source_id}"), "1") }
+
+    /// Elimina los origenes temporales y sus adjuntos huerfanos. Devuelve cuantos.
+    pub fn purge_temporary(&mut self) -> Result<usize> {
+        let keys: Vec<String> = {
+            let mut st = self.conn.prepare("SELECT key FROM meta WHERE key LIKE 'temp:%'").map_err(e)?;
+            let v = st.query_map([], |r| r.get(0)).map_err(e)?.flatten().collect();
+            v
+        };
+        let mut n = 0;
+        for k in keys {
+            if let Ok(id) = k[5..].parse::<i64>() { self.remove_source(id)?; n += 1; }
+            self.conn.execute("DELETE FROM meta WHERE key = ?", [&k]).map_err(e)?;
+        }
+        if n > 0 { self.compact()?; }
+        Ok(n)
+    }
+
     /// Elimina del disco los adjuntos que ya nadie referencia.
     pub fn compact(&self) -> Result<usize> {
         let mut st = self.conn.prepare("SELECT DISTINCT hash FROM attachments").map_err(e)?;
@@ -147,8 +166,8 @@ impl Library {
     }
 
     pub fn list_sources(&self) -> Result<Vec<SourceInfo>> {
-        let mut st = self.conn.prepare("SELECT s.id, s.kind, s.name, s.path, s.added, (SELECT COUNT(*) FROM messages m WHERE m.source_id = s.id) FROM sources s ORDER BY s.added").map_err(e)?;
-        let v = st.query_map([], |r| Ok(SourceInfo { id: r.get(0)?, kind: SourceKind::parse(&r.get::<_, String>(1)?), name: r.get(2)?, path: r.get(3)?, added: r.get(4)?, message_count: r.get(5)? })).map_err(e)?.flatten().collect();
+        let mut st = self.conn.prepare("SELECT s.id, s.kind, s.name, s.path, s.added, (SELECT COUNT(*) FROM messages m WHERE m.source_id = s.id), EXISTS (SELECT 1 FROM meta WHERE key = 'temp:' || s.id) FROM sources s ORDER BY s.added").map_err(e)?;
+        let v = st.query_map([], |r| Ok(SourceInfo { id: r.get(0)?, kind: SourceKind::parse(&r.get::<_, String>(1)?), name: r.get(2)?, path: r.get(3)?, added: r.get(4)?, message_count: r.get(5)?, temporary: r.get::<_, i64>(6)? == 1 })).map_err(e)?.flatten().collect();
         Ok(v)
     }
 

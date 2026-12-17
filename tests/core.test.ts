@@ -440,3 +440,20 @@ describe('etiquetas del usuario', () => {
     expect(lib.listUserLabels()).toHaveLength(0)
   })
 })
+
+describe('origenes temporales', () => {
+  it('se eliminan al purgar y un origen guardado no se toca', async () => {
+    writeFileSync(join(dir, 'keep.eml'), eml('k@x', 'Guardado'))
+    writeFileSync(join(dir, 'tmp.eml'), eml('t@x', 'Temporal'))
+    await importPaths(lib, [join(dir, 'keep.eml')])
+    await importPaths(lib, [join(dir, 'tmp.eml')])
+    const tmp = lib.listSources().find((s) => s.path!.endsWith('tmp.eml'))!
+    expect(lib.listSources().every((s) => !s.temporary)).toBe(true)
+    lib.markTemporary(tmp.id)
+    expect(lib.listSources().find((s) => s.id === tmp.id)!.temporary).toBe(true)
+    expect(lib.purgeTemporary()).toBe(1)
+    expect(lib.listSources().map((s) => s.path!.split('/').pop())).toEqual(['keep.eml'])
+    expect(lib.purgeTemporary()).toBe(0)
+    expect(lib.stats().messages).toBe(1)
+  })
+})

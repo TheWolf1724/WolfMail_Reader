@@ -68,7 +68,8 @@ export interface WolfApi {
   pickFiles(): Promise<string[]>
   pickFolder(): Promise<string | null>
   pathsForFiles(files: File[]): string[]
-  startImport(paths: string[]): Promise<number>
+  /** `temporary`: los origenes nuevos se eliminan al cerrar (ficheros abiertos con doble clic, segun ajustes). */
+  startImport(paths: string[], temporary?: boolean): Promise<number>
   cancelJob(jobId: number): Promise<void>
   onProgress(cb: (p: ImportProgress) => void): () => void
   onDataChanged(cb: () => void): () => void

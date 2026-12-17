@@ -272,3 +272,5 @@ table.keys td:first-child { white-space: nowrap; width: 40%; }
 .label-list { list-style: none; margin: 0; padding: 0 6px 12px; }
 .label-item { width: 100%; border: 0; background: transparent; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 @media (forced-colors: active) { .chip, .chip-x { border: 1px solid ButtonText; } }
+
+.badge.temp { font-size: 0.72rem; padding: 0 6px; border-radius: 8px; border: 1px solid var(--border); color: var(--text-muted); }

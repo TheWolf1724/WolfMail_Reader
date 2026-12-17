@@ -56,6 +56,9 @@ export function SettingsDialog({ settings, onChange, onClose }: { settings: Sett
       <div className="field"><span className="label">{t('Cita al responder')}</span>
         <Radio name="rq" value={settings.replyQuote} onChange={(replyQuote) => onChange({ replyQuote })} options={[['rich', t('Con formato (pegar con Ctrl+V)')], ['text', t('Solo texto (dentro del enlace)')]]} />
         <span className="hint">{t('Al responder se copia el mensaje con su formato y se pega en la redacción. El texto plano pierde negritas, tablas e imágenes.')}</span></div>
+      <div className="field"><span className="label">{t('Ficheros abiertos con doble clic')}</span>
+        <Radio name="of" value={settings.openedFiles} onChange={(openedFiles) => onChange({ openedFiles })} options={[['keep', t('Guardar en la biblioteca')], ['temporary', t('Solo verlos (se eliminan al cerrar)')]]} />
+        <span className="hint">{t('Arrastrar ficheros o usar Abrir archivos siempre los guarda en la biblioteca.')}</span></div>
       <UpdateSection settings={settings} onChange={onChange} />
     </Dialog>
   )

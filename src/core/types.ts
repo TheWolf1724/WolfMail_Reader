@@ -45,6 +45,8 @@ export interface SourceInfo {
   path: string | null
   added: number
   messageCount: number
+  /** Abierto sin guardar: se elimina al cerrar la aplicacion. */
+  temporary: boolean
 }
 
 export interface FolderInfo {
@@ -136,6 +138,8 @@ export interface Settings {
   replyQuote: 'rich' | 'text'
   /** Buscar versiones nuevas en GitHub al arrancar (solo consulta; nada se instala sin pulsar). */
   checkUpdates: boolean
+  /** Que hacer con los ficheros abiertos con doble clic: guardarlos en la biblioteca o verlos solo esta sesion. */
+  openedFiles: 'keep' | 'temporary'
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -147,5 +151,6 @@ export const DEFAULT_SETTINGS: Settings = {
   loadRemoteImages: 'ask',
   readingPane: 'right',
   replyQuote: 'rich',
-  checkUpdates: true
+  checkUpdates: true,
+  openedFiles: 'keep'
 }

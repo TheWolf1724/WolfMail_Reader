@@ -87,7 +87,8 @@ export function App(): JSX.Element {
       window.wolf.onDataChanged(() => void reload()),
       window.wolf.onUpdate((s) => { if (s.state === 'available' && !updateNoticed.current) { updateNoticed.current = true; notifyRef.current(`${tRef.current('Hay una versión nueva')}: ${s.version}. ${tRef.current('Ajustes > Actualizaciones')}`) } }),
       window.wolf.onProgress((p) => setJob(p)),
-      window.wolf.onOpenPaths((p) => void startImport(p)),
+      // Se leen los ajustes en el momento: al arrancar con un fichero la ruta puede llegar antes de que se carguen en la interfaz.
+      window.wolf.onOpenPaths((p) => void window.wolf.getSettings().then((st) => startImport(p, st.openedFiles === 'temporary'))),
       window.wolf.onMenu((a) => menuRef.current(a))
     ]
     return () => offs.forEach((o) => o())
@@ -134,11 +135,11 @@ export function App(): JSX.Element {
   // ---------- Importacion ----------
   // Al abrir un unico fichero o carpeta, al terminar se muestra directamente su primer mensaje.
   const focusPath = useRef<string | null>(null)
-  const startImport = useCallback(async (paths: string[]) => {
+  const startImport = useCallback(async (paths: string[], temporary = false) => {
     if (!paths.length) return
     try {
       focusPath.current = paths.length === 1 ? paths[0] : null
-      const id = await window.wolf.startImport(paths)
+      const id = await window.wolf.startImport(paths, temporary)
       setJob({ jobId: id, file: '', phase: 'leyendo', processed: 0, added: 0, duplicates: 0, failed: 0 })
     } catch (e) { focusPath.current = null; notify((e as Error).message) }
   }, [notify])

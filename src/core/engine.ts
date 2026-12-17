@@ -24,6 +24,8 @@ export interface LibraryApi {
   removeUserLabel(id: number, label: string): void
   listUserLabels(): { label: string; count: number }[]
   removeSource(id: number): void
+  markTemporary(sourceId: number): void
+  purgeTemporary(): number
   compact(): number
   readAttachment(id: number): { info: { id: number; messageId: number; name: string; mime: string; size: number; cid: string | null; inline: boolean }; data: Buffer } | null
   close(): void

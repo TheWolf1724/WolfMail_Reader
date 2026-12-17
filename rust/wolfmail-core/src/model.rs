@@ -55,7 +55,7 @@ impl SourceKind {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct SourceInfo { pub id: i64, pub kind: SourceKind, pub name: String, pub path: Option<String>, pub added: i64, pub message_count: i64 }
+pub struct SourceInfo { pub id: i64, pub kind: SourceKind, pub name: String, pub path: Option<String>, pub added: i64, pub message_count: i64, pub temporary: bool }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

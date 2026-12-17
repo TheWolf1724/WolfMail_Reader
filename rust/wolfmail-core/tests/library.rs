@@ -144,3 +144,26 @@ fn etiquetas_del_usuario_se_buscan_y_se_limpian() {
     lib.remove_source(src).unwrap();
     assert_eq!(lib.list_user_labels().unwrap().len(), 0); // borrado en cascada
 }
+
+#[test]
+fn origenes_temporales_se_purgan_y_los_guardados_no() {
+    let d = tmp("temp");
+    let mut lib = Library::open(&d.join("lib")).unwrap();
+    let keep = d.join("keep.eml");
+    let tmpf = d.join("tmp.eml");
+    std::fs::write(&keep, eml("k@x", "Guardado", "", "a")).unwrap();
+    std::fs::write(&tmpf, eml("t@x", "Temporal", "", "b")).unwrap();
+    import_one(&mut lib, &keep);
+    import_one(&mut lib, &tmpf);
+    let src = lib.list_sources().unwrap();
+    assert!(src.iter().all(|s| !s.temporary));
+    let t_id = src.iter().find(|s| s.path.as_deref().is_some_and(|p| p.ends_with("tmp.eml"))).unwrap().id;
+    lib.mark_temporary(t_id).unwrap();
+    assert!(lib.list_sources().unwrap().iter().find(|s| s.id == t_id).unwrap().temporary);
+    assert_eq!(lib.purge_temporary().unwrap(), 1);
+    let left = lib.list_sources().unwrap();
+    assert_eq!(left.len(), 1);
+    assert!(left[0].path.as_deref().unwrap().ends_with("keep.eml"));
+    assert_eq!(lib.purge_temporary().unwrap(), 0);
+    assert_eq!(lib.stats().unwrap().1, 1);
+}

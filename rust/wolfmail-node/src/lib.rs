@@ -80,6 +80,15 @@ impl NativeLibrary {
     }
 
     #[napi]
+    pub fn mark_temporary(&self, source_id: i64) -> Result<()> { g(|| self.l()?.mark_temporary(source_id).map_err(err)) }
+
+    #[napi]
+    pub fn purge_temporary(&mut self) -> Result<u32> {
+        let lib = self.lib.as_mut().ok_or_else(|| err("biblioteca cerrada"))?;
+        g(|| Ok(lib.purge_temporary().map_err(err)? as u32))
+    }
+
+    #[napi]
     pub fn compact(&self) -> Result<u32> { g(|| { Ok(self.l()?.compact().map_err(err)? as u32) }) }
 
     /// `{ info, data }` o `null`.

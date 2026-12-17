@@ -75,8 +75,7 @@ Mejoras pequenas conocidas:
 - (Hecho en 0.9.0, sin publicar) titulos en filas truncadas, botones de adjunto de 32 px, HTML valido en las tarjetas, estado ocupado al imprimir/exportar PDF, menu nativo traducido al ingles, `wm_fold` en `resolveThread`. Sigue pendiente: la barra de acciones se repite en cada tarjeta expandida.
 - Soltar un fichero encima del iframe del cuerpo: el overlay de arrastre ya se quita con `dragend`/`blur`, pero no se ha reproducido el caso en un Windows real.
 
-Ideas aceptadas para el futuro (las etiquetas locales ya estan hechas en 0.9.0):
-- Leer un `.msg`/`.eml` suelto con doble clic **sin importarlo** a la biblioteca (hoy se importa y se muestra; parcial desde 0.6.0).
+Ideas aceptadas para el futuro (hechas en 0.9.0: etiquetas locales y abrir sin guardar):
 - Soporte de `.olm` (Outlook para Mac).
 - Opcion de vista "solo no leidos" por origen.
 

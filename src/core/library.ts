@@ -151,6 +151,24 @@ export class Library {
     void hashes
   }
 
+  /** Marca un origen como temporal: `purgeTemporary` lo elimina (se llama al arrancar y al salir). */
+  markTemporary(sourceId: number): void {
+    this.db.prepare(`INSERT OR REPLACE INTO meta (key, value) VALUES (?, '1')`).run('temp:' + sourceId)
+  }
+
+  /** Elimina los origenes temporales (y sus adjuntos huerfanos). Devuelve cuantos. */
+  purgeTemporary(): number {
+    const keys = this.db.prepare(`SELECT key FROM meta WHERE key LIKE 'temp:%'`).all() as Row[]
+    let n = 0
+    for (const k of keys) {
+      const id = Number(String(k.key).slice(5))
+      if (Number.isInteger(id)) { this.removeSource(id); n++ }
+      this.db.prepare('DELETE FROM meta WHERE key = ?').run(String(k.key))
+    }
+    if (n) this.compact()
+    return n
+  }
+
   /** Elimina del disco los adjuntos que ya nadie referencia. */
   compact(): number {
     const used = new Set((this.db.prepare('SELECT DISTINCT hash FROM attachments').all() as Row[]).map((r) => String(r.hash)))
@@ -169,11 +187,12 @@ export class Library {
 
   listSources(): SourceInfo[] {
     const rows = this.db
-      .prepare(`SELECT s.*, (SELECT COUNT(*) FROM messages m WHERE m.source_id = s.id) AS n FROM sources s ORDER BY s.added`)
+      .prepare(`SELECT s.*, (SELECT COUNT(*) FROM messages m WHERE m.source_id = s.id) AS n,
+                  EXISTS (SELECT 1 FROM meta WHERE key = 'temp:' || s.id) AS tmp FROM sources s ORDER BY s.added`)
       .all() as Row[]
     return rows.map((r) => ({
       id: Number(r.id), kind: r.kind as SourceKind, name: String(r.name),
-      path: (r.path as string | null) ?? null, added: Number(r.added), messageCount: Number(r.n)
+      path: (r.path as string | null) ?? null, added: Number(r.added), messageCount: Number(r.n), temporary: Number(r.tmp) === 1
     }))
   }
 

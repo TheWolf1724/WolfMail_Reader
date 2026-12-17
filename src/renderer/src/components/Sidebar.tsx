@@ -91,6 +91,7 @@ export function Sidebar({ sources, folders, scope, totalMessages, onSelect, onRe
                 <button className="twisty" tabIndex={-1} aria-hidden="true" aria-expanded={expanded} onClick={(e) => { e.stopPropagation(); toggle(s.id) }}><IconChevron /></button>
                 {s.kind === 'folder' ? <IconFolder /> : <IconFile />}
                 <span className="name" title={s.path ?? s.name}>{s.name}</span>
+                {s.temporary && <span className="badge temp" title={t('Se elimina al cerrar')}>{t('temporal')}</span>}
                 <span className="count">{s.messageCount.toLocaleString()}</span>
                 <button className="btn icon ghost remove" aria-label={`${t('Eliminar')}: ${s.name}`} onClick={(e) => { e.stopPropagation(); onRemove(s) }}><IconTrash /></button>
               </div>

@@ -50,6 +50,7 @@ let store: Store
 let dataDir = ''
 let portable = false
 let worker: UtilityProcess | null = null
+let tempJob: { jobId: number; paths: Set<string>; before: Set<number> } | null = null
 let nextJob = 1
 let activeJob = 0
 const pendingOpen: string[] = []
@@ -123,6 +124,10 @@ function ensureWorker(): UtilityProcess {
     if (m.type === 'progress' && m.progress) send('progress', m.progress)
     if (m.type === 'done' && m.result) {
       activeJob = 0
+      if (tempJob && tempJob.jobId === m.result.jobId) {
+        try { for (const src of lib.listSources()) if (!tempJob.before.has(src.id) && src.path && tempJob.paths.has(src.path)) lib.markTemporary(src.id) } catch { /* se queda guardado */ }
+        tempJob = null
+      }
       send('progress', m.result)
       send('dataChanged')
     }
@@ -130,6 +135,7 @@ function ensureWorker(): UtilityProcess {
   worker.on('exit', () => {
     if (activeJob) send('progress', { jobId: activeJob, file: '', phase: 'error', processed: 0, added: 0, duplicates: 0, failed: 1, message: 'El proceso de importacion se detuvo inesperadamente.' } satisfies ImportProgress)
     activeJob = 0
+    tempJob = null
     worker = null
   })
   return worker
@@ -277,9 +283,13 @@ function registerIpc(): void {
     const r = await dialog.showOpenDialog(win!, { title: 'Abrir carpeta de correo', properties: ['openDirectory'] })
     return r.canceled ? null : r.filePaths[0]
   })
-  handle('startImport', (paths) => {
+  handle('startImport', (paths, temporary) => {
     if (!Array.isArray(paths) || paths.length === 0 || paths.length > 5000) throw new Error('Lista de rutas no valida')
-    return startJob({ type: 'import', paths: paths.map((p) => str(p, 'ruta', 4096)) })
+    const list = paths.map((p) => str(p, 'ruta', 4096))
+    const jobId = startJob({ type: 'import', paths: list })
+    // Solo se marcan como temporales los origenes que este trabajo crea: uno ya guardado por el usuario nunca se elimina.
+    if (temporary === true) tempJob = { jobId, paths: new Set(list), before: new Set(lib.listSources().map((s) => s.id)) }
+    return jobId
   })
   handle('cancelJob', () => { worker?.postMessage({ type: 'cancel' }) })
 
@@ -395,6 +405,7 @@ function registerIpc(): void {
     if (typeof p.checkUpdates === 'boolean') clean.checkUpdates = p.checkUpdates
     if (p.replyQuote === 'rich' || p.replyQuote === 'text') clean.replyQuote = p.replyQuote
     if (p.readingPane === 'right' || p.readingPane === 'bottom') clean.readingPane = p.readingPane
+    if (p.openedFiles === 'keep' || p.openedFiles === 'temporary') clean.openedFiles = p.openedFiles
     const prevLang = store.settings.language
     const s = store.setSettings(clean)
     nativeTheme.themeSource = s.theme
@@ -611,6 +622,7 @@ else {
     lib = opened.lib
     engine = opened.engine
     if (engine === 'ts' && nativePath) console.warn(`[WolfMail] Motor nativo no disponible, se usa TypeScript: ${lastNativeError() ?? 'desconocido'}`)
+    try { lib.purgeTemporary() } catch { /* se reintenta en el proximo arranque */ }
     store = new Store(dataDir)
     nativeTheme.themeSource = store.settings.theme
     nativeTheme.on('updated', () => send('systemTheme', nativeTheme.shouldUseDarkColors))
@@ -650,6 +662,7 @@ else {
   app.on('window-all-closed', () => app.quit())
   app.on('before-quit', () => {
     worker?.kill()
+    try { if (!activeJob) lib?.purgeTemporary() } catch { /* nada */ }
     for (const d of openDirs) { try { rmSync(d, { recursive: true, force: true }) } catch { /* nada */ } }
     try { lib?.close() } catch { /* nada */ }
   })
