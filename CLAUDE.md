@@ -7,7 +7,8 @@ Lector de correo de solo lectura (msg, eml, mbox, pst, ost; cuentas IMAP Google/
 ## Comandos
 - `npm install` / `npm run dev` / `npm run build`
 - `npm test` (vitest, núcleo) y `npm run typecheck`
-- `xvfb-run -a node scripts/e2e.mjs [carpeta-capturas]`: prueba de humo de la app real y capturas (Linux).
+- `xvfb-run -a node scripts/e2e.mjs [carpeta-capturas]`: prueba de humo de la app real y capturas (Linux). Con `WOLFMAIL_ENGINE=ts` prueba el nucleo TypeScript; sin el, el motor Rust si hay `native/*.node`.
+- Motor Rust: `npm run build:native` (Linux + Windows con cargo-xwin) y `cd rust && cargo test`. `tests/diff-rust*.test.ts` comparan Rust contra TypeScript; `rust/wolfmail-core/tests/fuzz_lite.rs` es el fuzz (`FUZZ_ITERS=N`). Plan y estado en `docs/PLAN-SPRINTS.md`.
 - `npm run dist:linux` (.deb, AppImage) y `npm run dist:win` (NSIS + portable; se genera desde Linux sin Wine gracias a `signAndEditExecutable: false`). Salida en `release/` (fuera de Git).
 
 ## Estructura
@@ -15,6 +16,8 @@ Lector de correo de solo lectura (msg, eml, mbox, pst, ost; cuentas IMAP Google/
 - `src/main`: ventana, IPC validado, proceso auxiliar (`worker.ts`), cuentas/ajustes cifrados (`store.ts`).
 - `src/preload`, `src/shared/ipc.ts`: puente. Cualquier canal nuevo se añade en `CHANNELS` y `WolfApi`.
 - `src/renderer/src`: React. Color solo con variables de `styles.css`; textos en español (clave de `i18n.ts`, traducción inglesa opcional).
+
+- `rust/wolfmail-core`: nucleo en Rust (lectores eml/mbox/msg/rtf/tnef/pst, biblioteca SQLite, consultas, importador paralelo). `rust/wolfmail-node`: modulo N-API para Electron. `src/core/engine.ts` lo carga (con verificacion de hash y respaldo a TypeScript). Cualquier regla de lectura se cambia en AMBOS nucleos hasta retirar el TypeScript; el test diferencial lo exige.
 
 ## Reglas de este proyecto
 - Solo lectura: jamás escribir, mover ni borrar en cuentas o ficheros del usuario. IMAP con `readOnly: true`.
@@ -31,7 +34,7 @@ Lector de correo de solo lectura (msg, eml, mbox, pst, ost; cuentas IMAP Google/
 - Modo portable: carpeta `WolfMailData` junto al ejecutable, `portable.flag` o `--portable`.
 
 ## Antes de publicar
-- `xvfb-run -a node scripts/smoke-pkg.mjs release/WolfMail-X.Y.Z-linux-portable.AppImage` (arranca el paquete real y comprueba que la interfaz carga). Obligatorio: un fuse mal puesto ya dejo 3 versiones con la ventana en blanco.
+- `xvfb-run -a node scripts/smoke-pkg.mjs release/WolfMail-X.Y.Z-linux-portable.AppImage` (arranca el paquete real, comprueba que la interfaz carga y que el motor es `rust`). Tras empaquetar: `git checkout src/core/native-hashes.ts`. Obligatorio: un fuse mal puesto ya dejo 3 versiones con la ventana en blanco.
 - Subir a la release tambien `latest.yml`, `latest-linux.yml` y el `.blockmap` del setup (el actualizador los necesita).
 
 ## Privacidad (repo publico)
