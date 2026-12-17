@@ -62,6 +62,7 @@ export interface WolfApi {
   addLabel(id: number, label: string): Promise<string[]>
   removeLabel(id: number, label: string): Promise<string[]>
   listLabels(): Promise<LabelCount[]>
+  exportResults(filter: ListFilter): Promise<{ count: number; dir: string; truncated: boolean } | null>
   markRead(id: number, read: boolean): Promise<void>
   removeSource(id: number): Promise<void>
 
@@ -104,7 +105,7 @@ export interface WolfApi {
 }
 
 export const CHANNELS = [
-  'appInfo', 'stats', 'listSources', 'listFolders', 'count', 'list', 'getMessage', 'getThread', 'markRead', 'addLabel', 'removeLabel', 'listLabels',
+  'appInfo', 'stats', 'listSources', 'listFolders', 'count', 'list', 'getMessage', 'getThread', 'markRead', 'exportResults', 'addLabel', 'removeLabel', 'listLabels',
   'removeSource', 'pickFiles', 'pickFolder', 'startImport', 'cancelJob', 'saveAttachment', 'saveAllAttachments', 'openAttachment',
   'openExternal', 'exportPdf', 'printMessage', 'replyMessage', 'openReply', 'saveSource', 'getSettings', 'setSettings', 'systemPrefersDark', 'listAccounts',
   'addPasswordAccount', 'startOAuth', 'removeAccount', 'syncAccount', 'checkUpdate', 'installUpdate', 'updateStatus'

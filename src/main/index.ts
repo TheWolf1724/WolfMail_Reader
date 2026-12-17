@@ -14,7 +14,7 @@ import { findNative, lastNativeError, openLibrary, type LibraryApi } from '../co
 import { quoteHead, replyBody, replyToAddresses } from '../core/reply'
 import { PROVIDERS, refreshToken } from '../core/oauth'
 import type { ImapAccount } from '../core/imap'
-import type { ImportProgress, ListFilter, MessageFull, Settings } from '../core/types'
+import type { ImportProgress, ListFilter, MessageFull, MessageRow, Settings } from '../core/types'
 import type { ReplyOutcome, AccountView, AddPasswordAccount, AppInfo } from '../shared/ipc'
 import { Store, type StoredAccount } from './store'
 import { runOAuth } from './oauth-flow'
@@ -250,6 +250,28 @@ function handle(channel: string, fn: (...args: unknown[]) => unknown | Promise<u
   })
 }
 
+/** Mensaje de la biblioteca -> .eml (sin inventar fecha si no se conoce). */
+async function buildEml(m: MessageFull): Promise<Buffer> {
+  const attachments = m.attachments.map((a) => lib.readAttachment(a.id)).filter(Boolean).map((a) => ({
+    filename: a!.info.name, content: a!.data, contentType: a!.info.mime, cid: a!.info.cid ?? undefined,
+    contentDisposition: (a!.info.inline ? 'inline' : 'attachment') as 'inline' | 'attachment'
+  }))
+  const addrs = (l: { name: string; email: string }[]): { name: string; address: string }[] => l.map((x) => ({ name: x.name, address: x.email }))
+  const mail = new MailComposer({
+    from: m.fromEmail ? { name: m.fromName, address: m.fromEmail } : undefined,
+    to: addrs(m.to), cc: addrs(m.cc), subject: m.subject, date: m.date ? new Date(m.date) : undefined,
+    text: m.text, html: m.html ?? undefined, attachments
+  })
+  let buf: Buffer = await new Promise((res, rej) => mail.compile().build((e, b) => (e ? rej(e) : res(b))))
+  // Sin fecha conocida no se inventa la de hoy: se quita la cabecera Date que anade el generador.
+  if (!m.date) {
+    const sep = buf.indexOf('\r\n\r\n')
+    const head = buf.subarray(0, sep).toString('latin1').replace(/^Date:[^\r\n]*(?:\r\n[ \t][^\r\n]*)*\r\n/m, '')
+    buf = Buffer.concat([Buffer.from(head, 'latin1'), buf.subarray(sep)])
+  }
+  return buf
+}
+
 function registerIpc(): void {
   handle('appInfo', (): AppInfo => ({ version: app.getVersion(), portable, dataDir, secureStorage: Store.canEncrypt(), platform: process.platform, engine }))
   handle('stats', () => lib.stats())
@@ -365,25 +387,35 @@ function registerIpc(): void {
     if (!m) return null
     const r = await dialog.showSaveDialog(win!, { title: 'Guardar como .eml', defaultPath: safeName(m.subject || 'mensaje') + '.eml', filters: [{ name: 'Mensaje (.eml)', extensions: ['eml'] }] })
     if (r.canceled || !r.filePath) return null
-    const attachments = m.attachments.map((a) => lib.readAttachment(a.id)).filter(Boolean).map((a) => ({
-      filename: a!.info.name, content: a!.data, contentType: a!.info.mime, cid: a!.info.cid ?? undefined,
-      contentDisposition: (a!.info.inline ? 'inline' : 'attachment') as 'inline' | 'attachment'
-    }))
-    const addrs = (l: { name: string; email: string }[]): { name: string; address: string }[] => l.map((x) => ({ name: x.name, address: x.email }))
-    const mail = new MailComposer({
-      from: m.fromEmail ? { name: m.fromName, address: m.fromEmail } : undefined,
-      to: addrs(m.to), cc: addrs(m.cc), subject: m.subject, date: m.date ? new Date(m.date) : undefined,
-      text: m.text, html: m.html ?? undefined, attachments
-    })
-    let buf: Buffer = await new Promise((res, rej) => mail.compile().build((e, b) => (e ? rej(e) : res(b))))
-    // Sin fecha conocida no se inventa la de hoy: se quita la cabecera Date que anade el generador.
-    if (!m.date) {
-      const sep = buf.indexOf('\r\n\r\n')
-      const head = buf.subarray(0, sep).toString('latin1').replace(/^Date:[^\r\n]*(?:\r\n[ \t][^\r\n]*)*\r\n/m, '')
-      buf = Buffer.concat([Buffer.from(head, 'latin1'), buf.subarray(sep)])
-    }
+    const buf = await buildEml(m)
     writeFileSync(r.filePath, buf)
     return r.filePath
+  })
+
+  // Exporta los mensajes de la busqueda actual como ficheros .eml en una carpeta elegida (maximo 5000, nunca sobrescribe).
+  handle('exportResults', async (f) => {
+    const filter = { ...sanitizeFilter(f), grouped: false }
+    const total = lib.count(filter)
+    if (!total) return null
+    // Solo en pruebas (fuera del paquete): carpeta fija en vez del dialogo.
+    const testDir = !app.isPackaged ? process.env.WOLFMAIL_EXPORT_DIR : undefined
+    let dir = testDir ?? ''
+    if (!dir) {
+      const r = await dialog.showOpenDialog(win!, { title: 'Exportar resultados a una carpeta', properties: ['openDirectory', 'createDirectory'] })
+      if (r.canceled || !r.filePaths[0]) return null
+      dir = r.filePaths[0]
+    }
+    if (testDir) mkdirSync(dir, { recursive: true })
+    const rows: MessageRow[] = []
+    for (let off = 0; off < Math.min(total, 5000); off += 500) rows.push(...lib.list(filter, off, 500))
+    let n = 0
+    for (const row of rows.slice(0, 5000)) {
+      const m = lib.getMessage(row.id)
+      if (!m) continue
+      const base = `${String(n + 1).padStart(4, '0')}-${safeName(m.subject || 'mensaje').slice(0, 80)}`
+      try { writeFileSync(join(dir, base + '.eml'), await buildEml(m), { flag: 'wx' }); n++ } catch { /* ya existe o no se pudo escribir: se sigue con el resto */ }
+    }
+    return { count: n, dir, truncated: total > 5000 }
   })
 
   handle('checkUpdate', () => checkForUpdate())

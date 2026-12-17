@@ -144,6 +144,13 @@ export function App(): JSX.Element {
     } catch (e) { focusPath.current = null; notify((e as Error).message) }
   }, [notify])
 
+  const exportResults = async (): Promise<void> => {
+    try {
+      const r = await window.wolf.exportResults(filter)
+      if (r) notify(`${t('Exportados')} ${r.count} ${t('mensajes en')} ${r.dir}${r.truncated ? ' (' + t('máximo 5000') + ')' : ''}`)
+    } catch { notify(t('No se pudo guardar')) }
+  }
+
   const menuRef = useRef<(a: string) => void>(() => undefined)
   const menuAction = (a: string): void => {
     if (a === 'open-files') void window.wolf.pickFiles().then((p) => startImport(p))
@@ -311,6 +318,7 @@ export function App(): JSX.Element {
                     <option value="subject">{t('Asunto')}</option>
                   </select>
                   <button className="btn" aria-pressed={settings.grouped} onClick={() => patchSettings({ grouped: !settings.grouped })}>{t('Conversaciones')}</button>
+                  <button className="btn" disabled={!total} title={t('Guarda los mensajes de esta lista como ficheros .eml')} onClick={() => void exportResults()}>{t('Exportar')}</button>
                 </div>
               </div>
               <MessageList filter={filter} version={version} lang={lang} selectedId={selected?.id ?? null} listRef={listRef} readIds={readIds}

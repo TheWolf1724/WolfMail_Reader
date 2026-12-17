@@ -5,6 +5,7 @@
 - Pruebas diferenciales Rust-contra-TypeScript (`tests/diff-rust*.test.ts`): mismos mensajes, hilos, adjuntos y carpetas.
 - **Etiquetas locales**: pon etiquetas a cualquier mensaje (hasta 20, 40 caracteres), aparecen en la barra lateral y se buscan con `etiqueta:`. Viven solo en la biblioteca local (tabla `user_labels`, compatible entre motores): nunca se escriben en la cuenta ni en el fichero de origen.
 - **Abrir sin guardar**: nuevo ajuste "Ficheros abiertos con doble clic" (guardar en la biblioteca, que es lo de siempre, o solo verlos). En modo temporal el origen se marca como `temporal` y se elimina al cerrar (o al siguiente arranque si hubo un cierre brusco); un origen que ya estaba guardado nunca se elimina. Arrastrar y Abrir archivos siguen guardando.
+- **Exportar resultados**: boton "Exportar" en la cabecera de la lista; guarda los mensajes de la busqueda o carpeta actual como ficheros `.eml` numerados en una carpeta (hasta 5000, nunca sobrescribe).
 - La sincronizacion IMAP sigue en TypeScript (se migrara despues).
 - Fuzz de todos los lectores (RFC 822, mbox, MSG, RTF, TNEF, PST): corregido un fallo de RTF truncado; los panicos del modulo nativo se capturan y no pueden tumbar la app.
 - Interfaz: titulos con el texto completo en filas truncadas, botones de adjunto tactiles (32 px), HTML valido en las tarjetas, botones de imprimir/PDF con estado ocupado. Hilos: la comparacion de participantes ignora acentos y mayusculas.

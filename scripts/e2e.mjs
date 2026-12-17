@@ -1,6 +1,6 @@
 // Prueba de humo de la aplicacion real. Uso: xvfb-run -a node scripts/e2e.mjs [carpeta-capturas]
 import { launch } from './cdp.mjs'
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const out = process.argv[2] ?? join(process.cwd(), 'tests', '.tmp')
@@ -16,7 +16,8 @@ writeFileSync(eml, [
 
 const inner = ['Message-ID: <inner@x>', 'From: Luis <luis@example.com>', 'To: ana@example.com', 'Subject: Mensaje interior', 'Date: Tue, 03 Mar 2020 10:00:00 +0000', 'Content-Type: text/plain', '', 'Texto del mensaje adjunto.', ''].join('\r\n')
 writeFileSync(join(out, 'outer.eml'), ['Message-ID: <outer@x>', 'From: Ana <ana@example.com>', 'To: luis@example.com', 'Subject: Mensaje con adjunto eml', 'Date: Tue, 03 Mar 2020 09:00:00 +0000', 'MIME-Version: 1.0', 'Content-Type: multipart/mixed; boundary=B', '', '--B', 'Content-Type: text/plain', '', 'Mira el adjunto', '--B', 'Content-Type: message/rfc822; name="interior.eml"', 'Content-Disposition: attachment; filename="interior.eml"', '', inner, '--B', 'Content-Type: text/plain; name="nota.txt"', 'Content-Disposition: attachment; filename="nota.txt"', '', 'nota', '--B--', ''].join('\r\n'))
-const app = await launch({ env: { WOLFMAIL_NO_OPEN: join(out, 'nunca-abrir.json') } })
+const exportDir = join(out, 'exportados')
+const app = await launch({ env: { WOLFMAIL_NO_OPEN: join(out, 'nunca-abrir.json'), WOLFMAIL_EXPORT_DIR: exportDir } })
 const results = []
 const check = (name, ok, extra = '') => { results.push({ name, ok }); console.log(ok ? 'OK   ' : 'FALLO', name, extra) }
 const call = (expr) => app.evaluate(`(async()=>{${expr}})()`)
@@ -98,6 +99,13 @@ try {
   check('barra de acciones visible', await call(`return !!document.querySelector('.reader-top [role=toolbar] button')`))
   check('botones imprimir y responder visibles', await call(`const t=document.body.innerText; return ['Responder','Responder a todos','Reenviar','Imprimir','Exportar a PDF'].every(x=>t.includes(x))`))
   await app.shot(join(out, '05-msg-oscuro.png'))
+
+  // Exportar resultados: la busqueda 'asdf' (1 mensaje .msg con adjunto) se guarda como .eml legible.
+  const ex = JSON.parse(await call(`const r = await window.wolf.exportResults({ query: 'asdf' }); return JSON.stringify(r)`))
+  const files = existsSync(exportDir) ? readdirSync(exportDir) : []
+  check('exportar resultados crea un .eml por mensaje', ex?.count === 1 && files.length === 1 && files[0].endsWith('.eml'), JSON.stringify(ex))
+  const eml0 = files[0] ? readFileSync(join(exportDir, files[0]), 'latin1') : ''
+  check('el .eml exportado conserva asunto y adjunto', /^Subject: asdf/m.test(eml0) && /filename=/i.test(eml0))
 
   // Etiquetas locales: anadir, aparecer en la barra lateral, filtrar y quitar.
   await call(`const i=document.querySelector('.label-add input'); const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; set.call(i,'Urgente'); i.dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('.label-add button[type=submit]').click()`)
