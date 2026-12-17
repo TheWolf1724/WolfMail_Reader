@@ -248,12 +248,12 @@ export class Library {
       const norm = normalizeSubject(m.subject)
       if (norm && m.date !== null && (m.inReplyTo || m.references.length || /^\s*(re|rv|fwd?|enc)\s*:/i.test(m.subject))) {
         // Exige algun participante en comun: asuntos genericos ("Factura") de gente distinta no son la misma conversacion.
-        const me = (m.from?.email ?? '').toLowerCase()
-        const others = [...m.to, ...m.cc].map((a) => a.email.toLowerCase()).filter(Boolean)
+        const me = fold(m.from?.email ?? '')
+        const others = [...m.to, ...m.cc].map((a) => fold(a.email)).filter(Boolean)
         const likeMe = '%' + me.replace(/[\\%_]/g, '\\$&') + '%'
         const r = me ? this.db
           .prepare(`SELECT thread_id FROM messages WHERE source_id = ? AND subject_norm = ? AND date BETWEEN ? AND ?
-                    AND (lower(from_email) = ? OR lower(from_email) IN (${others.map(() => '?').join(',') || "''"}) OR lower(to_text) LIKE ? ESCAPE '\\' OR lower(cc_text) LIKE ? ESCAPE '\\')
+                    AND (wm_fold(from_email) = ? OR wm_fold(from_email) IN (${others.map(() => '?').join(',') || "''"}) OR wm_fold(to_text) LIKE ? ESCAPE '\\' OR wm_fold(cc_text) LIKE ? ESCAPE '\\')
                     ORDER BY ABS(date - ?) LIMIT 1`)
           .get(sourceId, norm, m.date - 30 * 864e5, m.date + 30 * 864e5, me, ...others, likeMe, likeMe, m.date) as Row | undefined : undefined
         if (r) thread = String(r.thread_id)

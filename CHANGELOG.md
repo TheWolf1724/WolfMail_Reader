@@ -4,6 +4,8 @@
 - **Motor nativo en Rust** (`rust/wolfmail-core` + `rust/wolfmail-node`): lectura de .eml/.emlx/.mbox/.msg/winmail.dat/.pst/.ost, biblioteca SQLite, hilos y busqueda reescritos en Rust, con el mismo esquema y las mismas reglas. Importar 30.000 mensajes: 19,4 s -> 5,3 s y 290 MB -> 16 MB de memoria; busquedas mas rapidas. Respaldo automatico al nucleo TypeScript si el modulo no carga (`WOLFMAIL_ENGINE=ts|rust` para forzarlo). El modulo se verifica por hash antes de cargarse.
 - Pruebas diferenciales Rust-contra-TypeScript (`tests/diff-rust*.test.ts`): mismos mensajes, hilos, adjuntos y carpetas.
 - La sincronizacion IMAP sigue en TypeScript (se migrara despues).
+- Fuzz de todos los lectores (RFC 822, mbox, MSG, RTF, TNEF, PST): corregido un fallo de RTF truncado; los panicos del modulo nativo se capturan y no pueden tumbar la app.
+- Interfaz: titulos con el texto completo en filas truncadas, botones de adjunto tactiles (32 px), HTML valido en las tarjetas, botones de imprimir/PDF con estado ocupado. Hilos: la comparacion de participantes ignora acentos y mayusculas.
 
 ## 0.8.3 - 2026-12-02
 - Los ficheros temporales de adjuntos abiertos y PDF para imprimir se borran a los 15 minutos (antes, solo al cerrar la app).

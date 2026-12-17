@@ -54,7 +54,7 @@ impl Library {
                 v => Value::from(v),
             })
         }).map_err(e)?;
-        conn.execute_batch("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 15000;").map_err(e)?;
+        conn.execute_batch("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 15000; PRAGMA cache_size = -65536; PRAGMA temp_store = MEMORY; PRAGMA mmap_size = 268435456;").map_err(e)?;
         conn.execute_batch(SCHEMA).map_err(e)?;
         let v: Option<String> = conn.query_row("SELECT value FROM meta WHERE key='schema'", [], |r| r.get(0)).optional().map_err(e)?;
         if v.is_none() { conn.execute("INSERT INTO meta (key, value) VALUES ('schema', ?)", [SCHEMA_VERSION]).map_err(e)?; }

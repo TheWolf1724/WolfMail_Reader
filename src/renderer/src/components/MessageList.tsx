@@ -151,12 +151,12 @@ export function MessageList({ filter, version, lang, selectedId, onSelect, onOpe
         onClick={() => { setActive(i); onSelect(r); listRef.current?.focus() }} onDoubleClick={onOpen}
         aria-label={`${r.unread && !readIds.has(r.id) ? t('No leídos') + ', ' : ''}${who}, ${r.subject || t('Sin asunto')}, ${formatDate(r.date, lang, true)}${r.hasAttachments ? ', ' + t('Con adjuntos') : ''}${r.threadCount > 1 ? ', ' + r.threadCount + ' ' + t('mensajes') : ''}`}>
         <div className="line">
-          <span className="from">{who}</span>
+          <span className="from" title={who}>{who}</span>
           {r.threadCount > 1 && <span className="badge" aria-hidden="true"><IconThread />{r.threadCount}</span>}
           {r.hasAttachments && <span className="badge" aria-hidden="true"><IconClip /></span>}
           <span className="date" aria-hidden="true">{formatDate(r.date, lang)}</span>
         </div>
-        <div className="subject" aria-hidden="true">{r.subject || t('Sin asunto')}</div>
+        <div className="subject" aria-hidden="true" title={r.subject || undefined}>{r.subject || t('Sin asunto')}</div>
         <div className="snippet" aria-hidden="true">{r.snippet}</div>
       </div>
     )

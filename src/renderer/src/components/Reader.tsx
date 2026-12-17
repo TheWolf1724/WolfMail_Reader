@@ -27,6 +27,8 @@ export function Reader({ row, lang, fontScale, allowRemoteAlways, neverRemote, n
   const t = useT()
   const [thread, setThread] = useState<MessageFull[]>([])
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
+  const [busy, setBusy] = useState(false) // generando PDF/impresion: evita pulsaciones repetidas
+  const run = async (job: () => Promise<void>): Promise<void> => { if (busy) return; setBusy(true); try { await job() } finally { setBusy(false) } }
   const [remoteOk, setRemoteOk] = useState<Set<number>>(new Set())
   const [blocked, setBlocked] = useState<Set<number>>(new Set())
 
@@ -67,7 +69,7 @@ export function Reader({ row, lang, fontScale, allowRemoteAlways, neverRemote, n
           <button className="btn" onClick={() => replyMsg(row.id, 'reply', t, onNotify)} title="Ctrl+R"><IconReply />{t('Responder')}</button>
           <button className="btn" onClick={() => replyMsg(row.id, 'all', t, onNotify)} title="Ctrl+Mayús+R"><IconReply />{t('Responder a todos')}</button>
           <button className="btn" onClick={() => replyMsg(row.id, 'forward', t, onNotify)} title="Ctrl+Mayús+F"><IconReply />{t('Reenviar')}</button>
-          <button className="btn" onClick={() => printMsg(row.id, t, onNotify)} title="Ctrl+P"><IconPrint />{t('Imprimir')}</button>
+          <button className="btn" disabled={busy} aria-busy={busy} onClick={() => void run(() => printMsg(row.id, t, onNotify))} title="Ctrl+P"><IconPrint />{t('Imprimir')}</button>
         </div>
         <div className="meta">{thread.length > 1 ? `${t('Conversación')}: ${thread.length} ${t('mensajes')}` : current?.folderPath ?? ''}</div>
       </div>
@@ -81,8 +83,8 @@ export function Reader({ row, lang, fontScale, allowRemoteAlways, neverRemote, n
               <button className="head" aria-expanded={open} aria-controls={bodyId} onClick={() => toggle(m.id)}>
                 <span className="avatar" style={{ background: avatarColor(m.fromEmail || m.fromName) }} aria-hidden="true">{initials(m.fromName, m.fromEmail)}</span>
                 <span className="who">
-                  <div className="name">{who}</div>
-                  <div className="sub">{open ? m.fromEmail : m.snippet}</div>
+                  <span className="name" title={who}>{who}</span>
+                  <span className="sub" title={open ? m.fromEmail : undefined}>{open ? m.fromEmail : m.snippet}</span>
                 </span>
                 {m.hasAttachments && <IconClip width={16} height={16} aria-hidden="true" />}
                 <span className="when">{formatDate(m.date, lang)}</span>
@@ -101,8 +103,8 @@ export function Reader({ row, lang, fontScale, allowRemoteAlways, neverRemote, n
                     <button className="btn" onClick={() => replyMsg(m.id, 'reply', t, onNotify)}><IconReply />{t('Responder')}</button>
                     <button className="btn" onClick={() => replyMsg(m.id, 'all', t, onNotify)}>{t('Responder a todos')}</button>
                     <button className="btn" onClick={() => replyMsg(m.id, 'forward', t, onNotify)}>{t('Reenviar')}</button>
-                    <button className="btn" onClick={() => printMsg(m.id, t, onNotify)}><IconPrint />{t('Imprimir')}</button>
-                    <button className="btn" onClick={async () => { try { const p = await window.wolf.exportPdf(m.id); if (p) onNotify(`${t('Guardado')}: ${p}`) } catch { onNotify(t('No se pudo guardar')) } }}><IconSave />{t('Exportar a PDF')}</button>
+                    <button className="btn" disabled={busy} aria-busy={busy} onClick={() => void run(() => printMsg(m.id, t, onNotify))}><IconPrint />{t('Imprimir')}</button>
+                    <button className="btn" disabled={busy} aria-busy={busy} onClick={() => void run(async () => { try { const p = await window.wolf.exportPdf(m.id); if (p) onNotify(`${t('Guardado')}: ${p}`) } catch { onNotify(t('No se pudo guardar')) } })}><IconSave />{t('Exportar a PDF')}</button>
                     <button className="btn" onClick={async () => { try { const p = await window.wolf.saveSource(m.id); if (p) onNotify(`${t('Guardado')}: ${p}`) } catch { onNotify(t('No se pudo guardar')) } }}><IconSave />{t('Guardar como .eml')}</button>
                   </div>
                   {blocked.has(m.id) && !remoteOk.has(m.id) && !allowRemoteAlways && !neverRemote && (
@@ -121,11 +123,11 @@ export function Reader({ row, lang, fontScale, allowRemoteAlways, neverRemote, n
                         {m.attachments.filter((a) => !a.inline || !a.cid).map((a) => (
                           <div className="att" key={a.id}>
                             <IconClip />
-                            <button className="btn ghost" style={{ minHeight: 28, padding: '0 6px' }} onClick={() => onAskOpen(a)} title={t('Abrir adjunto')}>
+                            <button className="btn ghost" style={{ minHeight: 32, padding: '0 6px' }} onClick={() => onAskOpen(a)} title={t('Abrir adjunto')}>
                               <span className="nm" title={a.name}>{a.name}</span>
                             </button>
                             <span className="sz">{formatSize(a.size)}</span>
-                            <button className="btn icon ghost" style={{ minHeight: 28, width: 28 }} aria-label={`${t('Guardar adjunto')}: ${a.name}`} title={t('Guardar adjunto')}
+                            <button className="btn icon ghost" style={{ minHeight: 32, width: 32 }} aria-label={`${t('Guardar adjunto')}: ${a.name}`} title={t('Guardar adjunto')}
                               onClick={async () => { try { const p = await window.wolf.saveAttachment(a.id); if (p) onNotify(`${t('Guardado')}: ${p}`) } catch { onNotify(t('No se pudo guardar')) } }}><IconSave /></button>
                           </div>
                         ))}

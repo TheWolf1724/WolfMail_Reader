@@ -70,12 +70,9 @@ Necesita al usuario o un entorno real:
 6. Firma de codigo de los `.exe` (certificado de pago).
 
 Mejoras pequenas conocidas:
-- `title` con el texto completo en filas truncadas de la lista y tarjetas (`MessageList.tsx`, `Reader.tsx`).
-- Botones de adjunto de 28 px (tactil); `Reader.tsx` anida `div` dentro de `span` dentro de `button` (HTML invalido); la barra de acciones se repite en cada tarjeta expandida.
 - Menu nativo (`buildMenu`) no esta traducido al ingles.
+- (Hecho en 0.9.0, sin publicar) titulos en filas truncadas, botones de adjunto de 32 px, HTML valido en las tarjetas, estado ocupado al imprimir/exportar PDF, `wm_fold` en `resolveThread`. Sigue pendiente: la barra de acciones se repite en cada tarjeta expandida.
 - Soltar un fichero encima del iframe del cuerpo: el overlay de arrastre ya se quita con `dragend`/`blur`, pero no se ha reproducido el caso en un Windows real.
-- Coincidencia de participantes en `resolveThread` usa `lower()` de SQLite (solo ASCII): usar `wm_fold`.
-- Los botones Responder/Imprimir sin estado "ocupado" mientras se genera el PDF.
 
 Ideas aceptadas para el futuro:
 - Leer un `.msg`/`.eml` suelto con doble clic **sin importarlo** a la biblioteca (hoy se importa y se muestra; parcial desde 0.6.0).
