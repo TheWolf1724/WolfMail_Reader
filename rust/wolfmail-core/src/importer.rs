@@ -109,7 +109,7 @@ fn import_file(lib: &mut Library, source_id: i64, file: &Path, kind: Kind, opts:
                 }
                 if raws.is_empty() { break; }
                 job.state.processed += raws.len() as i64;
-                let parsed: Vec<NormalizedMessage> = raws.par_iter().filter_map(|r| parse_mbox_bytes(r, opts)).collect();
+                let parsed: Vec<NormalizedMessage> = raws.par_iter().filter_map(|r| crate::guarded(|| parse_mbox_bytes(r, opts)).flatten()).collect();
                 job.state.failed += (raws.len() - parsed.len()) as i64;
                 drop(raws);
                 save(lib, source_id, parsed, job);
@@ -120,7 +120,7 @@ fn import_file(lib: &mut Library, source_id: i64, file: &Path, kind: Kind, opts:
         _ => {
             // eml, emlx y msg: un mensaje por fichero (pocos objetos grandes).
             let mut batch = vec![];
-            let r = crate::parse_file(file, opts, |m| batch.push(m));
+            let r = crate::guarded(|| crate::parse_file(file, opts, |m| batch.push(m))).unwrap_or_else(|| Err("Fallo interno al leer el fichero".into()));
             let _ = ext_of(file);
             job.state.processed += batch.len() as i64;
             save(lib, source_id, batch, job);

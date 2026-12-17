@@ -6,6 +6,6 @@ exclude = ["bench-import", "tauri-spike"]
 [profile.release]
 lto = "fat"
 codegen-units = 1
-panic = "abort"
+panic = "unwind" # el modulo nativo vive dentro de Electron: un panico no debe abortar el proceso (se captura por mensaje)
 strip = true
 opt-level = 3

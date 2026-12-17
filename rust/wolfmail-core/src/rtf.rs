@@ -79,6 +79,9 @@ struct St { skip: bool, htmlrtf: bool, uc: i32 }
 
 pub struct RtfContent { pub text: String, pub html: Option<String> }
 
+/// `&b[i..]` sin panico si `i` pasa del final (entradas truncadas).
+fn tail(b: &[u8], i: usize) -> &[u8] { b.get(i..).unwrap_or(&[]) }
+
 fn find(h: &[u8], needle: &[u8]) -> bool { h.windows(needle.len()).any(|w| w == needle) }
 
 /// RTF (bytes latin1) -> texto plano o, si encapsula HTML (`\fromhtml`), HTML.
@@ -100,12 +103,12 @@ pub fn rtf_to_content(rtf: &[u8]) -> RtfContent {
         if c == b'{' {
             stack.push(St { skip, htmlrtf, uc });
             i += 1;
-            if from_html && rtf[i..].starts_with(b"\\*\\htmltag") {
+            if from_html && tail(rtf, i).starts_with(b"\\*\\htmltag") {
                 i += 10;
                 while i < n && rtf[i].is_ascii_digit() { i += 1; }
                 if i < n && rtf[i] == b' ' { i += 1; }
                 skip = false;
-            } else if rtf[i..].starts_with(b"\\*") || skip_group(&rtf[i..]) {
+            } else if tail(rtf, i).starts_with(b"\\*") || skip_group(&tail(rtf, i)) {
                 skip = true;
             }
             continue;
@@ -120,7 +123,7 @@ pub fn rtf_to_content(rtf: &[u8]) -> RtfContent {
             let next = rtf.get(i + 1).copied();
             if next == Some(b'\'') {
                 let mut bytes = vec![];
-                while rtf[i..].starts_with(b"\\'") {
+                while tail(rtf, i).starts_with(b"\\'") {
                     let hex = rtf.get(i + 2..i + 4).and_then(|h| std::str::from_utf8(h).ok()).and_then(|h| u8::from_str_radix(h, 16).ok());
                     if let Some(b) = hex { bytes.push(b); }
                     i += 4;
@@ -161,7 +164,7 @@ pub fn rtf_to_content(rtf: &[u8]) -> RtfContent {
                         let code = if a < 0 { a + 65536 } else { a }.clamp(0, 0x10ffff) as u32;
                         out.push(char::from_u32(code).unwrap_or('\u{fffd}'));
                         for _ in 0..uc {
-                            if rtf[i..].starts_with(b"\\'") { i += 4; }
+                            if tail(rtf, i).starts_with(b"\\'") { i += 4; }
                             else if i < n && !matches!(rtf[i], b'\\' | b'{' | b'}') { i += 1; }
                         }
                     }

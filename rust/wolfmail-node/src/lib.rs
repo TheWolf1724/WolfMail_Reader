@@ -10,6 +10,10 @@ use wolfmail_core::library::Library;
 use wolfmail_core::model::{ImportProgress, ListFilter, NormalizedMessage};
 
 fn err<E: std::fmt::Display>(e: E) -> Error { Error::from_reason(e.to_string()) }
+/// Un panico no debe cruzar la frontera con Node (abortaria Electron): se convierte en error JS.
+fn g<T>(f: impl FnOnce() -> Result<T>) -> Result<T> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).unwrap_or_else(|_| Err(err("fallo interno del motor nativo")))
+}
 fn val<T: serde::Serialize>(t: &T) -> Result<Value> { serde_json::to_value(t).map_err(err) }
 
 /// Version del contrato JS <-> nativo. Si cambia la API, se sube y `engine.ts` rechaza un modulo viejo.
@@ -33,57 +37,59 @@ impl NativeLibrary {
     pub fn close(&mut self) { self.lib = None; }
 
     #[napi]
-    pub fn stats(&self) -> Result<Value> { let (s, m) = self.l()?.stats().map_err(err)?; Ok(json!({"sources": s, "messages": m})) }
+    pub fn stats(&self) -> Result<Value> { g(|| { let (s, m) = self.l()?.stats().map_err(err)?; Ok(json!({"sources": s, "messages": m})) }) }
 
     #[napi]
-    pub fn list_sources(&self) -> Result<Value> { val(&self.l()?.list_sources().map_err(err)?) }
+    pub fn list_sources(&self) -> Result<Value> { g(|| { val(&self.l()?.list_sources().map_err(err)?) }) }
 
     #[napi]
-    pub fn list_folders(&self, source_id: i64) -> Result<Value> { val(&self.l()?.list_folders(source_id).map_err(err)?) }
+    pub fn list_folders(&self, source_id: i64) -> Result<Value> { g(|| { val(&self.l()?.list_folders(source_id).map_err(err)?) }) }
 
     #[napi]
     pub fn count(&self, filter: Value) -> Result<i64> {
-        let f: ListFilter = serde_json::from_value(filter).map_err(err)?;
-        self.l()?.count(&f).map_err(err)
+        g(|| { let f: ListFilter = serde_json::from_value(filter).map_err(err)?; self.l()?.count(&f).map_err(err) })
     }
 
     #[napi]
     pub fn list(&self, filter: Value, offset: i64, limit: i64) -> Result<Value> {
-        let f: ListFilter = serde_json::from_value(filter).map_err(err)?;
-        val(&self.l()?.list(&f, offset, limit).map_err(err)?)
+        g(|| { let f: ListFilter = serde_json::from_value(filter).map_err(err)?; val(&self.l()?.list(&f, offset, limit).map_err(err)?) })
     }
 
     #[napi]
-    pub fn get_message(&self, id: i64) -> Result<Value> { val(&self.l()?.get_message(id).map_err(err)?) }
+    pub fn get_message(&self, id: i64) -> Result<Value> { g(|| { val(&self.l()?.get_message(id).map_err(err)?) }) }
 
     #[napi]
-    pub fn get_thread(&self, thread_id: String) -> Result<Value> { val(&self.l()?.get_thread(&thread_id).map_err(err)?) }
+    pub fn get_thread(&self, thread_id: String) -> Result<Value> { g(|| { val(&self.l()?.get_thread(&thread_id).map_err(err)?) }) }
 
     #[napi]
-    pub fn mark_read(&self, id: i64, read: bool) -> Result<()> { self.l()?.mark_read(id, read).map_err(err) }
+    pub fn mark_read(&self, id: i64, read: bool) -> Result<()> { g(|| { self.l()?.mark_read(id, read).map_err(err) }) }
 
     #[napi]
     pub fn remove_source(&mut self, id: i64) -> Result<()> {
-        self.lib.as_mut().ok_or_else(|| err("biblioteca cerrada"))?.remove_source(id).map_err(err)
+        let lib = self.lib.as_mut().ok_or_else(|| err("biblioteca cerrada"))?;
+        g(|| lib.remove_source(id).map_err(err))
     }
 
     #[napi]
-    pub fn compact(&self) -> Result<u32> { Ok(self.l()?.compact().map_err(err)? as u32) }
+    pub fn compact(&self) -> Result<u32> { g(|| { Ok(self.l()?.compact().map_err(err)? as u32) }) }
 
     /// `{ info, data }` o `null`.
     #[napi]
     pub fn read_attachment(&self, id: i64) -> Result<Option<AttachmentData>> {
-        Ok(self.l()?.read_attachment(id).map_err(err)?.map(|(info, data)| AttachmentData { info: serde_json::to_value(info).unwrap_or(Value::Null), data: data.into() }))
+        g(|| Ok(self.l()?.read_attachment(id).map_err(err)?.map(|(info, data)| AttachmentData { info: serde_json::to_value(info).unwrap_or(Value::Null), data: data.into() })))
     }
 
     /// Anade un mensaje RFC 822 en bruto (lo usa la sincronizacion IMAP, que sigue en TypeScript).
     #[napi]
     pub fn add_raw(&mut self, source_id: i64, raw: Buffer, folder: String, unread: bool) -> Result<Value> {
-        let opts = wolfmail_core::ParseOptions { default_folder: folder.clone() };
-        let mut m: NormalizedMessage = wolfmail_core::rfc822::parse_rfc822(&raw, &opts).ok_or_else(|| err("mensaje ilegible"))?;
-        m.unread = unread;
-        m.folder = folder;
-        let r = self.lib.as_mut().ok_or_else(|| err("biblioteca cerrada"))?.add_message(source_id, &m).map_err(err)?;
+        let lib = self.lib.as_mut().ok_or_else(|| err("biblioteca cerrada"))?;
+        let r = g(|| {
+            let opts = wolfmail_core::ParseOptions { default_folder: folder.clone() };
+            let mut m: NormalizedMessage = wolfmail_core::rfc822::parse_rfc822(&raw, &opts).ok_or_else(|| err("mensaje ilegible"))?;
+            m.unread = unread;
+            m.folder = folder.clone();
+            lib.add_message(source_id, &m).map_err(err)
+        })?;
         Ok(json!({"status": if r.status == wolfmail_core::library::AddStatus::Added { "added" } else { "duplicate" }, "id": r.id}))
     }
 }

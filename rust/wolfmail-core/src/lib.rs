@@ -65,3 +65,8 @@ pub fn parse_file(path: &Path, opts: &ParseOptions, mut f: impl FnMut(Normalized
         }
     }
 }
+
+/// Ejecuta `f` capturando panicos: un mensaje hostil que provoque un fallo interno se cuenta como ilegible y no tumba la app.
+pub fn guarded<T>(f: impl FnOnce() -> T) -> Option<T> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).ok()
+}
