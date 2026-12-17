@@ -1,0 +1,18 @@
+[package]
+name = "wolfmail-node"
+version = "0.0.1"
+edition = "2021"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wolfmail-core = { path = "../wolfmail-core" }
+serde_json = "1"
+napi = { version = "3.17.0", features = ["napi6", "serde-json"] }
+napi-derive = "3.8.0"
+serde = "1.0.230"
+
+[build-dependencies]
+napi-build = "2.7.0"

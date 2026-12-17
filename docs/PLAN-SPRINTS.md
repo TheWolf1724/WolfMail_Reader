@@ -37,19 +37,25 @@ Plan vivo: marcar `[x]` al terminar y anotar fecha y desvios. Detalle de cada fa
 - [x] Carpetas, mensajes, adjuntos, codificaciones; diferencial contra `pst-extractor`.
 - Aceptacion: mismos recuentos que el TS en los PST de ejemplo.
 
-### S5 - Carcasa (Tauri o puente) e IPC
-- [ ] Decision documentada tras medir impresion/PDF y actualizador (spike ampliado).
-- [ ] Comandos tipados, capacidades minimas, CSP, esquema de adjuntos, saneado HTML (`ammonia`), cid.
-- [ ] Reutilizar la UI React; ajustes/cuentas con escritura atomica y llavero.
-- Aceptacion: la UI actual funciona contra el backend Rust; bateria XSS en verde.
+### S5 - Integracion del nucleo Rust en la app (modulo nativo N-API) [replanificado]
+Decision (2026-12-17): el spike de Tauri mostro que la RAM no mejora y que impresion/PDF, actualizador firmado y .exe en Windows real no estan probados; la carcasa Electron actual si lo esta. Por eso el nucleo Rust entra primero **dentro de Electron** como modulo nativo (`.node`, N-API estable: no hay que recompilar por version de Electron), con **respaldo automatico al nucleo TypeScript** si no carga. Tauri queda como decision posterior (S9) con datos.
+- [x] Crate `rust/wolfmail-node` (cdylib, napi): clase `NativeLibrary` con la misma API que `Library` (stats, listSources, listFolders, count, list, getMessage, getThread, markRead, removeSource, compact, readAttachment) + `importPaths` asincrono con progreso y cancelacion + `addRaw` para IMAP.
+- [x] `src/core/engine.ts`: carga el nativo, valida la version y cae a TS si falla; `WOLFMAIL_ENGINE=ts|rust`.
+- [x] Worker y proceso principal usan el motor; IMAP sigue en TS hasta S6 (misma base de datos, compatible).
+- [x] Empaquetado: `.node` por plataforma (Linux, Windows con `cargo-xwin`), `asarUnpack`, `electron-builder.yml`; smoke del paquete con el motor Rust activo.
+- [x] Pruebas: e2e y XSS con ambos motores; diferencial TS-vs-Rust sobre la API completa.
+- Aceptacion: app empaquetada importa 30.000 mensajes con el motor Rust, e2e (24) y smoke en verde en Linux; .node de Windows arranca bajo Wine.
 
-### S6 - IMAP y OAuth (solo lectura)
+### S6 - IMAP y OAuth (solo lectura) en Rust
 - [ ] `async-imap` + rustls, EXAMINE, UID/UIDVALIDITY, STARTTLS; OAuth PKCE 127.0.0.1/::1.
 - [ ] Pruebas con servidor simulado. (Prueba con cuentas reales: la hace el usuario.)
 
 ### S7 - Empaquetado, actualizador y release
 - [ ] AppImage/.deb (Linux) y .exe NSIS/portable (`cargo-xwin`), actualizador firmado, smoke del paquete.
 - [ ] Documentos (`RETOMAR`, `CONSTRUCCION`, `README`, `CHANGELOG`).
+
+### S9 - (opcional) Carcasa Tauri
+- [ ] Solo si la fase 0 ampliada (impresion/PDF, actualizador firmado, .exe en Windows real) sale favorable y el usuario lo confirma: mismo nucleo, UI React.
 
 ### S8 - Calidad
 - [ ] Fuzzing de parsers, `cargo audit`/`deny`, rendimiento 300.000 mensajes, accesibilidad, revision independiente.
@@ -62,3 +68,4 @@ Plan vivo: marcar `[x]` al terminar y anotar fecha y desvios. Detalle de cada fa
 - 2026-12-17: S3 hecho: `query.rs`, `library.rs` (mismo esquema, `wm_fold`, hilos, dedupe compatible con TS), `importer.rs` (mbox en streaming + rayon + lotes), bins `wm_import`/`wm_search`. 18 pruebas unitarias + 6 de integracion + diferencial de biblioteca (2000 mensajes: filas, hilos, adjuntos y carpetas identicos).
   Medido con 30.000 mensajes sinteticos (`scripts/gen-mbox.mjs`, mismo mbox, maquina cargada): **TS 19,4 s / 290 MB RSS; Rust 5,3 s / 16 MB RSS; BD 104 MB en ambos** (los 193 MB del prototipo eran un error del prototipo, no hay diferencia de tamano). Busquedas sobre la misma BD: Rust 96-546 ms frente a TS 103-1175 ms (consultas con ~19.000 coincidencias). Pendiente de optimizar: contar y listar evaluan dos veces el FTS (cache del conjunto de ids), objetivo <= 40 ms en consultas selectivas.
 - 2026-12-17: S4 hecho: `pst.rs` sobre `outlook-pst-ost` (Microsoft, Rust puro, sin FFI ni `unsafe`): ANSI, Unicode y OST 2013, carpetas, cuerpos, RTF, adjuntos, cache de bloques. Eleccion por datos: la libreria compila sin dependencias del sistema y lee los 3 ficheros de prueba. Diferencial: mismos mensajes y campos que `pst-extractor` en enron.pst (71) y los 2 OST (14 y 2); unica diferencia justificada: direcciones Lotus Notes con espacios (Rust conserva el valor completo). enron.pst: 0,12 s y 25 MB. Limitacion conocida igual que TS: mensajes adjuntos incrustados en PST no se extraen.
+- 2026-12-17: S5 hecho: `rust/wolfmail-node` (napi 3, 5,6 MB Linux / 4,7 MB Windows compilado con cargo-xwin sin Wine), `src/core/engine.ts` (carga, validacion de API, hash sha256 fijado en el asar, respaldo a TS), worker con importacion nativa por sondeo (hilo propio, cancelable), `appInfo.engine`, `scripts/build-native.mjs`, `extraResources` en electron-builder. Verificado: vitest 63/63 (+2 del motor), e2e 25/25 con Rust y con TS, AppImage empaquetado arranca con motor rust (hash verificado) y con ts. Pendiente: .node de Windows arrancando bajo Wine/Windows real (se prueba al empaquetar el .exe), hacer release 0.9.0 cuando haya token.

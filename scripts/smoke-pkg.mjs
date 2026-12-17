@@ -25,4 +25,15 @@ if (!/renderer\/index\.html/.test(page.url)) fail('URL inesperada: ' + page.url)
 if (page.title !== 'WolfMail') fail('titulo: ' + page.title)
 if (/ERR_FILE_NOT_FOUND|Failed to load/.test(log)) fail('errores al cargar:\n' + log.slice(0, 500))
 console.log('OK    el paquete arranca y carga la interfaz')
+// El paquete debe usar el motor nativo (Rust) salvo que se pida lo contrario con WOLFMAIL_ENGINE=ts.
+const ws = new WebSocket(page.webSocketDebuggerUrl)
+await new Promise((res, rej) => { ws.onopen = res; ws.onerror = () => rej(new Error('websocket')) })
+const info = await new Promise((res) => {
+  ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id === 1) res(d.result?.result?.value) }
+  ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: 'window.wolf.appInfo()', awaitPromise: true, returnByValue: true } }))
+})
+ws.close()
+const wantEngine = process.env.WOLFMAIL_ENGINE === 'ts' ? 'ts' : 'rust'
+if (info?.engine !== wantEngine) fail(`motor de la biblioteca: ${info?.engine} (se esperaba ${wantEngine})\n` + log.slice(0, 600))
+console.log(`OK    motor de la biblioteca: ${info.engine}`)
 cleanup()

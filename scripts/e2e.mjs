@@ -1,6 +1,6 @@
 // Prueba de humo de la aplicacion real. Uso: xvfb-run -a node scripts/e2e.mjs [carpeta-capturas]
 import { launch } from './cdp.mjs'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const out = process.argv[2] ?? join(process.cwd(), 'tests', '.tmp')
@@ -27,6 +27,8 @@ const key = async (k, code = k, mods = 0) => {
 try {
   await app.sleep(1500)
   check('pantalla de bienvenida vacia', await call(`return document.body.innerText.includes('Bienvenido')`))
+  const wantEngine = process.env.WOLFMAIL_ENGINE === 'ts' ? 'ts' : existsSync(join(process.cwd(), 'native')) && readdirSync(join(process.cwd(), 'native')).some((f) => f.endsWith('.node')) ? 'rust' : 'ts'
+  check(`motor de la biblioteca: ${wantEngine}`, (await call(`return (await window.wolf.appInfo()).engine`)) === wantEngine)
   await app.shot(join(out, '01-bienvenida.png'))
 
   // Arrastrar y soltar un fichero real sobre la ventana.

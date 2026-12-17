@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["wolfmail-core"]
+members = ["wolfmail-core", "wolfmail-node"]
 exclude = ["bench-import", "tauri-spike"]
 
 [profile.release]

@@ -1,0 +1,138 @@
+//! Modulo nativo (N-API) de WolfMail: expone el nucleo Rust a Electron con la misma API que `src/core/library.ts`.
+use napi::bindgen_prelude::*;
+use napi_derive::napi;
+use serde_json::{json, Value};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use wolfmail_core::importer::import_paths;
+use wolfmail_core::library::Library;
+use wolfmail_core::model::{ImportProgress, ListFilter, NormalizedMessage};
+
+fn err<E: std::fmt::Display>(e: E) -> Error { Error::from_reason(e.to_string()) }
+fn val<T: serde::Serialize>(t: &T) -> Result<Value> { serde_json::to_value(t).map_err(err) }
+
+/// Version del contrato JS <-> nativo. Si cambia la API, se sube y `engine.ts` rechaza un modulo viejo.
+#[napi]
+pub fn api_version() -> u32 { 1 }
+
+#[napi]
+pub fn core_version() -> String { env!("CARGO_PKG_VERSION").to_string() }
+
+#[napi]
+pub struct NativeLibrary { lib: Option<Library> }
+
+#[napi]
+impl NativeLibrary {
+    #[napi(constructor)]
+    pub fn new(dir: String) -> Result<Self> { Ok(Self { lib: Some(Library::open(Path::new(&dir)).map_err(err)?) }) }
+
+    fn l(&self) -> Result<&Library> { self.lib.as_ref().ok_or_else(|| err("biblioteca cerrada")) }
+
+    #[napi]
+    pub fn close(&mut self) { self.lib = None; }
+
+    #[napi]
+    pub fn stats(&self) -> Result<Value> { let (s, m) = self.l()?.stats().map_err(err)?; Ok(json!({"sources": s, "messages": m})) }
+
+    #[napi]
+    pub fn list_sources(&self) -> Result<Value> { val(&self.l()?.list_sources().map_err(err)?) }
+
+    #[napi]
+    pub fn list_folders(&self, source_id: i64) -> Result<Value> { val(&self.l()?.list_folders(source_id).map_err(err)?) }
+
+    #[napi]
+    pub fn count(&self, filter: Value) -> Result<i64> {
+        let f: ListFilter = serde_json::from_value(filter).map_err(err)?;
+        self.l()?.count(&f).map_err(err)
+    }
+
+    #[napi]
+    pub fn list(&self, filter: Value, offset: i64, limit: i64) -> Result<Value> {
+        let f: ListFilter = serde_json::from_value(filter).map_err(err)?;
+        val(&self.l()?.list(&f, offset, limit).map_err(err)?)
+    }
+
+    #[napi]
+    pub fn get_message(&self, id: i64) -> Result<Value> { val(&self.l()?.get_message(id).map_err(err)?) }
+
+    #[napi]
+    pub fn get_thread(&self, thread_id: String) -> Result<Value> { val(&self.l()?.get_thread(&thread_id).map_err(err)?) }
+
+    #[napi]
+    pub fn mark_read(&self, id: i64, read: bool) -> Result<()> { self.l()?.mark_read(id, read).map_err(err) }
+
+    #[napi]
+    pub fn remove_source(&mut self, id: i64) -> Result<()> {
+        self.lib.as_mut().ok_or_else(|| err("biblioteca cerrada"))?.remove_source(id).map_err(err)
+    }
+
+    #[napi]
+    pub fn compact(&self) -> Result<u32> { Ok(self.l()?.compact().map_err(err)? as u32) }
+
+    /// `{ info, data }` o `null`.
+    #[napi]
+    pub fn read_attachment(&self, id: i64) -> Result<Option<AttachmentData>> {
+        Ok(self.l()?.read_attachment(id).map_err(err)?.map(|(info, data)| AttachmentData { info: serde_json::to_value(info).unwrap_or(Value::Null), data: data.into() }))
+    }
+
+    /// Anade un mensaje RFC 822 en bruto (lo usa la sincronizacion IMAP, que sigue en TypeScript).
+    #[napi]
+    pub fn add_raw(&mut self, source_id: i64, raw: Buffer, folder: String, unread: bool) -> Result<Value> {
+        let opts = wolfmail_core::ParseOptions { default_folder: folder.clone() };
+        let mut m: NormalizedMessage = wolfmail_core::rfc822::parse_rfc822(&raw, &opts).ok_or_else(|| err("mensaje ilegible"))?;
+        m.unread = unread;
+        m.folder = folder;
+        let r = self.lib.as_mut().ok_or_else(|| err("biblioteca cerrada"))?.add_message(source_id, &m).map_err(err)?;
+        Ok(json!({"status": if r.status == wolfmail_core::library::AddStatus::Added { "added" } else { "duplicate" }, "id": r.id}))
+    }
+}
+
+#[napi(object)]
+pub struct AttachmentData { pub info: Value, pub data: Buffer }
+
+// ---------- Importacion en un hilo propio, con progreso por sondeo y cancelacion ----------
+
+struct Job { progress: Arc<Mutex<ImportProgress>>, cancel: Arc<AtomicBool>, done: Arc<AtomicBool> }
+static JOB: Mutex<Option<Job>> = Mutex::new(None);
+
+/// Empieza una importacion. Devuelve `false` si ya hay una en curso.
+#[napi]
+pub fn import_start(dir: String, paths: Vec<String>, job_id: i64) -> Result<bool> {
+    let mut slot = JOB.lock().map_err(err)?;
+    if slot.as_ref().is_some_and(|j| !j.done.load(Ordering::SeqCst)) { return Ok(false); }
+    let progress = Arc::new(Mutex::new(ImportProgress { job_id, phase: "leyendo".into(), ..Default::default() }));
+    let (cancel, done) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)));
+    *slot = Some(Job { progress: progress.clone(), cancel: cancel.clone(), done: done.clone() });
+    std::thread::spawn(move || {
+        let fin = |p: ImportProgress| { if let Ok(mut g) = progress.lock() { *g = p; } };
+        match Library::open(Path::new(&dir)) {
+            Ok(mut lib) => {
+                let pb: Vec<PathBuf> = paths.iter().map(PathBuf::from).collect();
+                let prog = progress.clone();
+                let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    import_paths(&mut lib, &pb, job_id, &cancel, &mut |p| { if let Ok(mut g) = prog.lock() { *g = p.clone(); } })
+                }));
+                match r {
+                    Ok(p) => fin(p),
+                    Err(_) => fin(ImportProgress { job_id, phase: "error".into(), failed: 1, message: Some("Error interno al importar".into()), ..Default::default() }),
+                }
+            }
+            Err(e) => fin(ImportProgress { job_id, phase: "error".into(), failed: 1, message: Some(e), ..Default::default() }),
+        }
+        done.store(true, Ordering::SeqCst);
+    });
+    Ok(true)
+}
+
+/// `{ progress, done }` de la importacion actual (o `null` si no hay).
+#[napi]
+pub fn import_poll() -> Result<Option<Value>> {
+    let slot = JOB.lock().map_err(err)?;
+    let Some(j) = slot.as_ref() else { return Ok(None) };
+    let p = j.progress.lock().map_err(err)?.clone();
+    Ok(Some(json!({"progress": serde_json::to_value(p).map_err(err)?, "done": j.done.load(Ordering::SeqCst)})))
+}
+
+#[napi]
+pub fn import_cancel() { if let Ok(s) = JOB.lock() { if let Some(j) = s.as_ref() { j.cancel.store(true, Ordering::SeqCst); } } }

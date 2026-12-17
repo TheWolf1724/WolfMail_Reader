@@ -32,6 +32,12 @@ Si falta el binario de Electron tras `npm ci`: `node node_modules/electron/insta
 7. **Maximo 2 releases** en GitHub: borrar la mas antigua con `gh release delete vX.Y.Z --cleanup-tag -y`.
 8. Commit y `git push origin main`.
 
+### Motor nativo Rust (desde 0.9.0)
+- Requiere el toolchain de Rust (`rustup`), y para Windows `cargo install cargo-xwin` + `rustup target add x86_64-pc-windows-msvc` (sin Wine). `npm run build:native` compila Linux y Windows a `native/*.node` (ignorado por git) y **escribe `src/core/native-hashes.ts`** (hash que verifica la app empaquetada).
+- `npm run dist:*` ya llama a `build:native`. Despues de empaquetar: `git checkout src/core/native-hashes.ts` para no versionar hashes locales.
+- `xvfb-run -a node scripts/smoke-pkg.mjs <AppImage>` exige `motor de la biblioteca: rust`. Sin el modulo la app funciona igual con el nucleo TypeScript (`WOLFMAIL_ENGINE=ts` lo fuerza).
+- Plan por sprints y estado: `docs/PLAN-SPRINTS.md`.
+
 ### Wine para el .exe desde Linux
 - `electron-builder --win` llama a `wine` para el NSIS. Se usa un shim `wine`/`wine64` en un directorio puesto delante en `PATH` que ejecuta `wine-seguro <prefijo> "$@"` (script local del autor que vigila y cierra Wine si se cuelga). El prefijo debe estar en el HOME (`~/.wine-build`); en `/tmp` Wine lo rechaza.
 - Lanzar con `xvfb-run -a`. Al terminar, cerrar Wine (`wine-matar <prefijo>`) y comprobar que no queda `wineserver`.

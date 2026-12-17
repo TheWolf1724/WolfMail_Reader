@@ -34,6 +34,8 @@ export interface AppInfo {
   dataDir: string
   secureStorage: boolean
   platform: string
+  /** Motor de la biblioteca: modulo nativo Rust o nucleo TypeScript. */
+  engine: 'rust' | 'ts'
 }
 
 /** API expuesta a la interfaz por el preload. Todo lo que cruza el puente esta aqui. */

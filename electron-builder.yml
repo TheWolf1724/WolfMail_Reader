@@ -25,6 +25,9 @@ compression: normal
 artifactName: WolfMail-${version}-${os}-${arch}.${ext}
 
 linux:
+  extraResources:
+    - from: native/wolfmail-linux-x64.node
+      to: native/wolfmail-linux-x64.node
   icon: build/icon.png
   category: Office;Email;
   synopsis: Lector de correo (msg, eml, mbox, pst) y cuentas Google/Outlook
@@ -44,6 +47,9 @@ appImage:
   artifactName: WolfMail-${version}-linux-portable.${ext}
 
 win:
+  extraResources:
+    - from: native/wolfmail-win32-x64.node
+      to: native/wolfmail-win32-x64.node
   icon: build/icon.ico
   signAndEditExecutable: false
   target:

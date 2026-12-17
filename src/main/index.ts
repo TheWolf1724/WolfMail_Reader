@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url'
 import { randomUUID } from 'node:crypto'
 import MailComposer from 'nodemailer/lib/mail-composer'
 import workerPath from './worker?modulePath'
-import { Library } from '../core/library'
+import { findNative, lastNativeError, openLibrary, type LibraryApi } from '../core/engine'
 import { quoteHead, replyBody, replyToAddresses } from '../core/reply'
 import { PROVIDERS, refreshToken } from '../core/oauth'
 import type { ImapAccount } from '../core/imap'
@@ -43,7 +43,9 @@ const DANGEROUS = new Set([
 ])
 
 let win: BrowserWindow | null = null
-let lib: Library
+let lib: LibraryApi
+let nativePath: string | null = null
+let engine: 'rust' | 'ts' = 'ts'
 let store: Store
 let dataDir = ''
 let portable = false
@@ -137,7 +139,7 @@ function startJob(msg: Record<string, unknown>): number {
   if (activeJob) throw new Error('Ya hay una importacion en curso. Espere a que termine o cancelela.')
   const jobId = nextJob++
   activeJob = jobId
-  ensureWorker().postMessage({ ...msg, jobId, dir: dataDir })
+  ensureWorker().postMessage({ ...msg, jobId, dir: dataDir, nativePath })
   return jobId
 }
 
@@ -229,7 +231,7 @@ function handle(channel: string, fn: (...args: unknown[]) => unknown | Promise<u
 }
 
 function registerIpc(): void {
-  handle('appInfo', (): AppInfo => ({ version: app.getVersion(), portable, dataDir, secureStorage: Store.canEncrypt(), platform: process.platform }))
+  handle('appInfo', (): AppInfo => ({ version: app.getVersion(), portable, dataDir, secureStorage: Store.canEncrypt(), platform: process.platform, engine }))
   handle('stats', () => lib.stats())
   handle('listSources', () => lib.listSources())
   handle('listFolders', (id) => lib.listFolders(int(id, 'sourceId')))
@@ -584,7 +586,11 @@ else {
     dataDir = d.dir
     portable = d.portable
     mkdirSync(dataDir, { recursive: true })
-    lib = new Library(dataDir)
+    nativePath = findNative([join(process.resourcesPath ?? '', 'native'), join(app.getAppPath(), 'native'), join(app.getAppPath(), '..', 'native')])
+    const opened = openLibrary(dataDir, nativePath)
+    lib = opened.lib
+    engine = opened.engine
+    if (engine === 'ts' && nativePath) console.warn(`[WolfMail] Motor nativo no disponible, se usa TypeScript: ${lastNativeError() ?? 'desconocido'}`)
     store = new Store(dataDir)
     nativeTheme.themeSource = store.settings.theme
     nativeTheme.on('updated', () => send('systemTheme', nativeTheme.shouldUseDarkColors))
