@@ -1,0 +1,51 @@
+//! Nucleo de WolfMail: lectura de correo (solo lectura). Sin UI ni red.
+#![forbid(unsafe_code)]
+
+pub mod date;
+pub mod detect;
+pub mod mbox;
+pub mod model;
+pub mod rfc822;
+pub mod text;
+pub mod threading;
+
+pub use model::{Address, NormalizedAttachment, NormalizedMessage};
+
+/// Opciones comunes de lectura.
+#[derive(Clone, Debug)]
+pub struct ParseOptions {
+    /// Carpeta por defecto para formatos sin jerarquia (eml, msg, mbox).
+    pub default_folder: String,
+}
+
+use std::path::Path;
+
+/// Lee un fichero de correo (eml, emlx, mbox) y entrega cada mensaje a `f`. Los formatos binarios llegan en sprints siguientes.
+pub fn parse_file(path: &Path, opts: &ParseOptions, mut f: impl FnMut(NormalizedMessage)) -> Result<(), String> {
+    use detect::{detect_kind, ext_of, Kind};
+    let kind = detect_kind(path).map_err(|e| e.to_string())?.ok_or_else(|| "Formato no reconocido".to_string())?;
+    match kind {
+        Kind::Eml => {
+            let raw = std::fs::read(path).map_err(|e| e.to_string())?;
+            let body: &[u8] = if ext_of(path) == "emlx" {
+                match raw.iter().position(|&b| b == b'\n') {
+                    Some(nl) => {
+                        let len = std::str::from_utf8(&raw[..nl]).ok().and_then(|s| s.trim().parse::<usize>().ok()).filter(|&n| n > 0);
+                        match len { Some(n) => &raw[nl + 1..(nl + 1 + n).min(raw.len())], None => &raw[nl + 1..] }
+                    }
+                    None => &raw[..0],
+                }
+            } else { &raw };
+            if let Some(m) = rfc822::parse_rfc822(body, opts) { f(m); }
+            Ok(())
+        }
+        Kind::Mbox => {
+            let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+            for raw in mbox::MboxReader::new(file) {
+                if let Some(m) = mbox::parse_mbox_bytes(&raw, opts) { f(m); }
+            }
+            Ok(())
+        }
+        Kind::Msg | Kind::Pst => Err("Formato aun no soportado por el nucleo Rust".into()),
+    }
+}
