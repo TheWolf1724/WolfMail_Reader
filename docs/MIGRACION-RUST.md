@@ -24,6 +24,25 @@ Metodo: `scripts` temporales; arranque del binario empaquetado con `--remote-deb
 Lectura: el tamano y la memoria base los pone **Chromium + Node**, no nuestro codigo. Busqueda y listado ya son rapidos. El punto mejorable de verdad es la **importacion** (23-25 s) y la **biblioteca en disco**.
 No medido: Windows real (solo tamanos de fichero), consumo con PST grandes, impresion.
 
+## 1b. Prototipo medido (2026-12-17): importacion en Rust
+
+`rust/bench-import` (no es codigo de produccion): lee el mismo mbox de 30.000 mensajes, lo divide, lo parsea en paralelo (`mail-parser` + `rayon`) y lo inserta en **el mismo esquema SQLite + FTS5** que WolfMail (`rusqlite` con SQLite incluido, WAL, lotes de 500, sentencias preparadas). Incluye deduplicacion, `msg_refs`, busqueda de hilo por `In-Reply-To` y adjuntos. Simplificado: no aplica todas las reglas de hilos ni `wm_fold`.
+
+| | TypeScript (hoy) | Rust (prototipo) |
+|---|---|---|
+| Importar 30.000 mensajes | 23 - 25 s | **3,0 s** (~8x) |
+| Dividir + parsear (8 nucleos) | incluido arriba | 0,03 s + 0,11 s |
+| Busqueda FTS | ~40 ms | ~47 ms (igual) |
+| Memoria maxima del proceso | (proceso auxiliar de Electron) | 220 MB (lee el fichero entero; en streaming seria mucho menos) |
+| Binario | - | 2,6 MB |
+| Biblioteca en disco | 140 MB | 193 MB (sin explicar; investigar en la fase 2: probable diferencia de lotes/checkpoint o de columnas) |
+
+Conclusion: **el nucleo en Rust compensa claramente en velocidad de importacion** (el cuello de botella pasa a ser SQLite/FTS5, no el parseo). La busqueda no mejora (ya era rapida). El tamano del instalador y la memoria base solo mejoran con Tauri (fase 0 pendiente: requiere las librerias WebKitGTK del sistema).
+
+Decision tomada: **GO para el nucleo en Rust** (fases 1-2), tambien utilizable dentro de Electron si Tauri no supera la fase 0. **Tauri: pendiente de la fase 0.**
+
+Entorno: Rust instalado a nivel de usuario (`~/.cargo`, `~/.rustup`, sin modificar el PATH: `export PATH=$HOME/.cargo/bin:$PATH`). Para Tauri en Linux hacen falta (con sudo): `build-essential pkg-config libssl-dev libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libsoup-3.0-dev patchelf` y, para el `.exe` desde Linux, `nsis lld clang llvm`.
+
 ## 2. Objetivos medibles de la version Rust (para decidir si merece la pena)
 
 | Objetivo | Hoy | Meta |
