@@ -89,6 +89,7 @@ pub fn parse_query(input: &str) -> ParsedQuery {
 
 /// Minusculas y sin acentos.
 pub fn fold(s: &str) -> String {
+    if s.is_ascii() { return s.to_ascii_lowercase(); } // camino rapido: sin acentos no hay nada que normalizar
     s.nfd().filter(|c| !('\u{300}'..='\u{36f}').contains(c)).collect::<String>().to_lowercase()
 }
 
