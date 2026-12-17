@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { parseFile } from '../src/core/parse'
+import { copyFileSync } from 'node:fs'
 
 const BIN = join(__dirname, '..', 'rust', 'target', 'release', 'wm_dump')
 const dir = mkdtempSync(join(tmpdir(), 'wm-diff-'))
@@ -47,7 +48,28 @@ const norm = (m: Record<string, any>) => ({
   folder: m.folder, labels: m.labels, unread: m.unread
 })
 
+const tAttr = (level: number, id: number, data: Buffer): Buffer => {
+  const h = Buffer.alloc(9); h[0] = level; h.writeUInt32LE(id, 1); h.writeUInt32LE(data.length, 5)
+  return Buffer.concat([h, data, Buffer.alloc(2)])
+}
+const tnef = (files: [string, string][]): Buffer => {
+  const head = Buffer.alloc(6); head.writeUInt32LE(0x223e9f78, 0)
+  return Buffer.concat([head, ...files.flatMap(([n, d]) => [tAttr(2, 0x00069002, Buffer.alloc(14)), tAttr(2, 0x00018010, Buffer.from(n + '\0')), tAttr(2, 0x0006800f, Buffer.from(d))])])
+}
+const withTnef = (data: Buffer): string => `From: a@x.com\r\nTo: b@x.com\r\nSubject: t\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=B\r\n\r\n--B\r\nContent-Type: text/plain\r\n\r\ncuerpo\r\n--B\r\nContent-Type: application/ms-tnef; name="winmail.dat"\r\nContent-Transfer-Encoding: base64\r\n\r\n${data.toString('base64').replace(/(.{76})/g, '$1\r\n')}\r\n--B--\r\n`
+CASES['tnef.eml'] = withTnef(tnef([['informe.txt', 'hola'], ['datos.csv', 'a,b']]))
+CASES['tnef-malo.eml'] = withTnef(Buffer.from('basura que no es tnef'))
+const MSGS = ['test.msg', 'unicode.msg']
 describe.skipIf(!existsSync(BIN))('nucleo Rust = nucleo TypeScript', () => {
+  for (const f of MSGS) {
+    it(f, async () => {
+      const p = join(dir, f)
+      copyFileSync(join(__dirname, 'fixtures', f), p)
+      const strip = (m: any) => ({ ...norm(m), attachments: norm(m).attachments.map((a: any) => (a.mime === 'application/vnd.ms-outlook' ? { ...a, size: 0 } : a)) })
+      expect((run(p)).map(strip)).toEqual((await ts(p)).map(strip))
+    })
+  }
+
   mkdirSync(dir, { recursive: true })
   for (const [name, raw] of Object.entries({ ...CASES, 'buzon.mbox': MBOX })) {
     it(name, async () => {

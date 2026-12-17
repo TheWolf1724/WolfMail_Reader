@@ -19,9 +19,9 @@ Plan vivo: marcar `[x]` al terminar y anotar fecha y desvios. Detalle de cada fa
 - Aceptacion: `cargo test` verde; diferencias justificadas anotadas.
 
 ### S2 - Nucleo: MSG, RTF, TNEF
-- [ ] `cfb` + propiedades MAPI, codepage, Unicode, destinatarios, adjuntos, anidados (prof. 5).
-- [ ] RTF: LZFu, texto/HTML encapsulado, ansicpg, `\uc`.
-- [ ] TNEF/winmail.dat sustituyendo el adjunto.
+- [x] `cfb` + propiedades MAPI, codepage, Unicode, destinatarios, adjuntos, anidados (prof. 5).
+- [x] RTF: LZFu, texto/HTML encapsulado, ansicpg, `\uc`.
+- [x] TNEF/winmail.dat sustituyendo el adjunto.
 - Aceptacion: fixtures `test.msg` y `unicode.msg` identicos al TS.
 
 ### S3 - Biblioteca, busqueda e importador
@@ -58,3 +58,4 @@ Plan vivo: marcar `[x]` al terminar y anotar fecha y desvios. Detalle de cada fa
 ## Bitacora
 - 2026-12-17: plan creado. Fase 0 hecha (ver `MIGRACION-RUST.md` 1c).
 - 2026-12-17: S1 hecho: `rust/wolfmail-core` (modelo, fechas, texto, hilos, RFC 822 con mail-parser, MBOX streaming, EMLX, deteccion, `wm_dump`). 11 pruebas Rust + 11 diferenciales (`tests/diff-rust.test.ts`) en verde. Desvio: `text` queda vacio si no hay text/plain (igual que TS; la biblioteca aplica `strip_tags`).
+- 2026-12-17: S2 hecho: `msg.rs` (CFB/MAPI propio, anidados prof. 5, RTF comprimido), `rtf.rs` (LZFu + RTF a texto/HTML), `tnef.rs`. Diferencial: test.msg y unicode.msg identicos, TNEF identico (15 casos). Bug encontrado por el diferencial: diccionario LZFu incompleto.

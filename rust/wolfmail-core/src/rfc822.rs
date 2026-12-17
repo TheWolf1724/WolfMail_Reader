@@ -46,7 +46,7 @@ pub fn parse_rfc822(raw: &[u8], opts: &ParseOptions) -> Option<NormalizedMessage
         None => String::new(), // sin parte text/plain: la biblioteca usa `strip_tags(html)` (igual que TS)
     };
 
-    let attachments = m
+    let mut attachments: Vec<NormalizedAttachment> = m
         .attachments()
         .map(|a| {
             let mime = a
@@ -60,6 +60,16 @@ pub fn parse_rfc822(raw: &[u8], opts: &ParseOptions) -> Option<NormalizedMessage
             NormalizedAttachment { name, mime, size: data.len(), cid, inline, data }
         })
         .collect();
+    // winmail.dat (TNEF): se sustituye por los adjuntos reales que contiene.
+    for i in (0..attachments.len()).rev() {
+        let a = &attachments[i];
+        let is_t = a.name.eq_ignore_ascii_case("winmail.dat") || a.mime.to_ascii_lowercase().contains("ms-tnef");
+        if !is_t { continue; }
+        let inner = crate::tnef::parse_tnef(&a.data);
+        if inner.is_empty() { continue; }
+        let rep = inner.into_iter().map(|f| NormalizedAttachment { mime: crate::tnef::mime_from_name(&f.name).into(), size: f.data.len(), name: f.name, cid: None, inline: false, data: f.data });
+        attachments.splice(i..=i, rep);
+    }
 
     let hdr = |n: &str| m.header_raw(n).map(|s| s.trim().to_string());
     Some(NormalizedMessage {

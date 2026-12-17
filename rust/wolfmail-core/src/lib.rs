@@ -5,7 +5,10 @@ pub mod date;
 pub mod detect;
 pub mod mbox;
 pub mod model;
+pub mod msg;
 pub mod rfc822;
+pub mod rtf;
+pub mod tnef;
 pub mod text;
 pub mod threading;
 
@@ -46,6 +49,11 @@ pub fn parse_file(path: &Path, opts: &ParseOptions, mut f: impl FnMut(Normalized
             }
             Ok(())
         }
-        Kind::Msg | Kind::Pst => Err("Formato aun no soportado por el nucleo Rust".into()),
+        Kind::Msg => {
+            let raw = std::fs::read(path).map_err(|e| e.to_string())?;
+            f(msg::parse_msg_bytes(&raw, opts)?);
+            Ok(())
+        }
+        Kind::Pst => Err("PST/OST aun no soportado por el nucleo Rust".into()),
     }
 }
