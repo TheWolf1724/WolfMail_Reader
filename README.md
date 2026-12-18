@@ -1,91 +1,113 @@
 # WolfMail
 
-Lector de correo electrónico de **solo lectura** para Windows y Linux. Abre mensajes y archivos de correo de Outlook y Google (`.msg`, `.eml`, `.mbox`, `.pst`, `.ost`, `.emlx`) y sincroniza cuentas por IMAP, reuniendo todo el histórico en una biblioteca local con búsqueda instantánea.
+**Lector de correo electrónico de solo lectura para Windows y Linux.** Abre en un solo sitio todo tu correo antiguo y actual (Outlook, Google, archivos sueltos y cuentas IMAP), lo reúne en una biblioteca local y lo busca al instante.
 
-No envía, modifica ni borra nada: ni en sus archivos ni en sus cuentas.
+> WolfMail **no es un buzón y nunca envía correo**. No escribe, mueve ni borra nada en tus ficheros ni en tus cuentas. Todo se queda en tu equipo.
 
-## Qué resuelve
+## Para qué sirve
 
-- Lee **todo** el histórico: carpetas completas, buzones PST/OST de varios GB y exportaciones de Google Takeout, con importación en segundo plano y barra de progreso.
-- Muestra las **conversaciones completas** (incluidos los mensajes de otras carpetas, como Enviados), no solo el último mensaje.
-- Búsqueda de texto completo, sin distinguir acentos, con operadores (`de:`, `para:`, `asunto:`, `adjunto:`, `carpeta:`, `etiqueta:`, `antes:`, `despues:`, `tiene:adjunto`, `es:noleido`).
-- Lista virtualizada: fluida con cientos de miles de mensajes.
+- **Consultar archivos de correo** que ya no puedes abrir cómodamente: un `.pst` de Outlook de varios GB, una exportación de Google Takeout, una carpeta de `.eml` o un `.msg` que te mandaron.
+- **Buscar en todo el histórico a la vez**, aunque vengan de orígenes distintos.
+- **Leer conversaciones completas**, incluidos los mensajes de otras carpetas (por ejemplo, tus Enviados).
+- **Conservar o exportar** lo que necesites: guardar un mensaje como `.eml`, exportarlo a PDF, imprimirlo o volcar los resultados de una búsqueda.
 
-## Formatos y orígenes
+## Qué puede abrir
 
-| Origen | Formato | Notas |
+| Origen | Formatos | Notas |
 | --- | --- | --- |
-| Outlook | `.msg`, `.oft`, `.pst`, `.ost` | Cuerpo HTML, texto o solo RTF; adjuntos y mensajes adjuntos (`.msg` anidados); jerarquía de carpetas |
-| Google | `.mbox` de Takeout | Etiquetas de Gmail (`X-Gmail-Labels`), no leídos |
-| General | `.eml`, `.emlx`, `.mbox`, carpetas completas | Detección por firma del archivo, no solo por extensión |
-| Cuentas | IMAP (Gmail, Outlook/Microsoft 365, otros) | Solo lectura; OAuth 2.0 con PKCE o contraseña de aplicación. Ver [docs/CUENTAS.md](docs/CUENTAS.md) |
+| Outlook | `.msg`, `.oft`, `.pst`, `.ost` | Cuerpo HTML, texto o solo RTF; adjuntos; mensajes adjuntos; árbol de carpetas |
+| Google | `.mbox` de Takeout | Etiquetas de Gmail y mensajes no leídos |
+| General | `.eml`, `.emlx`, `.mbox`, carpetas enteras | Se detecta por el contenido, no solo por la extensión; `winmail.dat` (TNEF) se descompone |
+| Cuentas | IMAP (Gmail, Outlook / Microsoft 365, otros) | Solo lectura; OAuth 2.0 con PKCE o contraseña de aplicación. Ver [docs/CUENTAS.md](docs/CUENTAS.md) |
+
+## Características
+
+- **Importación en segundo plano** con barra de progreso y cancelación; buzones de cientos de miles de mensajes.
+- **Búsqueda de texto completo** sin distinguir mayúsculas ni acentos, con operadores:
+
+  | Operador | Ejemplo |
+  | --- | --- |
+  | `de:` / `para:` | `de:ana para:luis` |
+  | `asunto:` | `asunto:"presupuesto 2024"` |
+  | `adjunto:` | `adjunto:factura.pdf` |
+  | `carpeta:` / `etiqueta:` | `carpeta:enviados etiqueta:obra` |
+  | `antes:` / `despues:` | `despues:2023-01-01 antes:2024-01-01` |
+  | `tiene:adjunto` / `es:noleido` | `tiene:adjunto es:noleido` |
+
+  Un guion delante excluye (`-de:spam`) y las comillas agrupan frases.
+- **Conversaciones** agrupadas por hilo, con todos los mensajes relacionados.
+- **Etiquetas propias** (hasta 20 por mensaje): locales, aparecen en la barra lateral y se buscan con `etiqueta:`. Nunca se escriben en tu cuenta ni en el fichero original.
+- **Abrir sin guardar**: en Ajustes puedes elegir que los ficheros abiertos con doble clic solo se vean y se eliminen al cerrar la aplicación.
+- **Exportar resultados**: el botón de la cabecera de la lista guarda los mensajes mostrados como `.eml` numerados.
+- **Imprimir, exportar a PDF o guardar como `.eml`** desde cualquier mensaje.
+- **Tema claro, oscuro o automático**, texto escalable (85 %-160 %), interfaz en español e inglés.
+- **Accesible**: manejable por teclado (pulsa `F1` para ver los atajos), roles ARIA, foco visible, alto contraste.
+
+## Seguridad y privacidad
+
+- Los correos HTML se limpian (DOMPurify) y se muestran en un marco aislado, sin scripts ni formularios.
+- Las **imágenes remotas se bloquean** por defecto (evitan el rastreo de apertura); las muestras mensaje a mensaje si quieres.
+- Los enlaces piden confirmación mostrando la dirección real. Los adjuntos ejecutables nunca se abren desde la aplicación.
+- Las credenciales se cifran con el llavero del sistema. Si no hay llavero, solo duran la sesión.
+- IMAP usa únicamente modo de solo lectura (`EXAMINE`); una prueba automática contra un servidor simulado comprueba que no se emite ningún comando que modifique el buzón.
+- **Sin telemetría.** La única conexión de red son las cuentas que añadas y la consulta de actualizaciones (que puedes ignorar).
+- Los lectores de formatos están sometidos a pruebas de fuzzing y, si un fichero malformado hiciera fallar un lector, el error se contiene y el mensaje se omite.
 
 ## Instalación
 
-Descargue desde la página de versiones:
+Descarga la última versión desde la [página de versiones](https://github.com/TheWolf1724/WolfMail_Reader/releases):
 
 | Sistema | Instalable | Portable |
 | --- | --- | --- |
 | Windows 10/11 (64 bits) | `WolfMail-X.Y.Z-windows-setup.exe` | `WolfMail-X.Y.Z-windows-portable.exe` |
 | Linux (64 bits) | `WolfMail-X.Y.Z-linux-amd64.deb` | `WolfMail-X.Y.Z-linux-portable.AppImage` |
 
-**Modo portable:** guarda sus datos junto al ejecutable, en la carpeta `WolfMailData`. En la versión instalada, los datos van al perfil del usuario. También se activa creando un archivo `portable.flag` junto al programa o arrancando con `--portable`.
+- **Windows:** los ejecutables no están firmados, así que SmartScreen puede avisar. Pulsa "Más información" y "Ejecutar de todas formas".
+- **Linux, AppImage:** `chmod +x WolfMail-*.AppImage && ./WolfMail-*.AppImage`. Si da el error `libfuse.so.2` (Ubuntu 22.04 y posteriores), instala `libfuse2` o ejecuta `APPIMAGE_EXTRACT_AND_RUN=1 ./WolfMail-*.AppImage`.
+- **Modo portable:** guarda los datos junto al ejecutable, en `WolfMailData`. También se activa con un archivo `portable.flag` junto al programa o con `--portable`. En la versión instalada, los datos van al perfil del usuario.
 
-Linux, AppImage: `chmod +x WolfMail-*.AppImage && ./WolfMail-*.AppImage`. Si da el error `libfuse.so.2` (Ubuntu 22.04 y posteriores), instale `libfuse2` o ejecute `APPIMAGE_EXTRACT_AND_RUN=1 ./WolfMail-*.AppImage`.
+### Actualizaciones
+
+En Ajustes > Actualizaciones. El instalador de Windows y el AppImage se actualizan solos; el `.deb` y el portable de Windows abren la página de descarga.
 
 ## Uso rápido
 
-1. Arrastre archivos o carpetas a la ventana, o use **Abrir archivos** (`Ctrl+O`) / **Abrir carpeta** (`Ctrl+Mayús+O`).
-2. Navegue por carpetas a la izquierda, lista en el centro y lectura a la derecha.
-3. Busque con `Ctrl+F` o `/`. Pulse `F1` para ver todos los atajos.
+1. Arrastra archivos o carpetas a la ventana, o usa **Abrir archivos** (`Ctrl+O`) / **Abrir carpeta** (`Ctrl+Mayús+O`).
+2. Navega por carpetas a la izquierda, la lista en el centro y la lectura a la derecha.
+3. Busca con `Ctrl+F` o `/`. `F1` muestra todos los atajos.
 
-## Etiquetas, abrir sin guardar y exportar
-- **Etiquetas propias** (hasta 20 por mensaje): se ponen desde el mensaje, salen en la barra lateral y se buscan con `etiqueta:`. Son locales: nunca se escriben en tu cuenta ni en el fichero.
-- **Abrir sin guardar**: en Ajustes puedes elegir que los ficheros abiertos con doble clic solo se vean y se eliminen al cerrar.
-- **Exportar**: el botón de la cabecera de la lista guarda los mensajes actuales como `.eml`.
+### Responder y reenviar
 
-## Imprimir y responder
-WolfMail es un **lector**, no un buzón: no envía correo. Desde cualquier mensaje puede **imprimirlo** (Ctrl+P; en Linux abre un PDF en el visor para imprimir desde allí), **exportarlo a PDF** o **guardarlo como .eml**. **Responder** (Ctrl+R), **responder a todos** (Ctrl+Mayús+R) y **reenviar** (Ctrl+Mayús+F) abren su programa de correo habitual con destinatarios y asunto preparados. El mensaje original, con su formato e imágenes incrustadas, queda copiado en el portapapeles: péguelo con Ctrl+V en el cuerpo (en Ajustes puede elegir citar solo texto plano).
+WolfMail es un lector: **no envía correo**. Responder (`Ctrl+R`), responder a todos (`Ctrl+Mayús+R`) y reenviar (`Ctrl+Mayús+F`) solo abren tu programa de correo habitual con destinatarios y asunto preparados, y dejan el mensaje original en el portapapeles para que lo pegues tú. El envío lo haces siempre desde tu programa de correo.
 
-## Seguridad y privacidad
+## Cómo está hecho
 
-- El HTML de los correos se limpia (DOMPurify) y se muestra en un marco aislado sin scripts ni formularios.
-- Las **imágenes remotas se bloquean** por defecto (evitan el rastreo de apertura); se muestran por mensaje, a petición.
-- Los enlaces piden confirmación mostrando la dirección real. Los adjuntos ejecutables nunca se abren desde la aplicación.
-- Las credenciales se cifran con el llavero del sistema (Electron `safeStorage`). Si no hay llavero, solo se guardan durante la sesión.
-- Sin telemetría. La aplicación no hace conexiones salvo las cuentas que usted añada.
+Electron + TypeScript + React. El motor que lee los formatos, mantiene la biblioteca SQLite (con FTS5) y ejecuta las búsquedas está escrito en **Rust** (`rust/`), unas 4 veces más rápido al importar y con mucha menos memoria que la versión TypeScript, que se conserva como respaldo: si el módulo nativo no carga o su huella no coincide, la aplicación vuelve sola a TypeScript. Una batería de pruebas compara ambos motores mensaje a mensaje.
 
-## Accesibilidad
-
-Diseñado para teclado y lectores de pantalla: regiones de referencia, árbol y lista con roles ARIA, foco visible, diálogos modales nativos, anuncio de estado, texto escalable (85 %-160 %), respeto de `prefers-reduced-motion` y de modo de alto contraste. Detalle en [docs/DISENO.md](docs/DISENO.md).
-
-## Tema claro y oscuro
-
-Tema claro por defecto. El tema oscuro y el automático (según el sistema) están disponibles en **Ajustes**. Todo el color sale de variables CSS (`src/renderer/src/styles.css`).
+En una medición con 300.000 mensajes sintéticos, el motor Rust los importó en unos 2 minutos usando unos 250 MB de memoria.
 
 ## Desarrollo
 
-Requisitos: Node.js 24 o superior. Para el motor nativo (opcional en desarrollo, incluido en los paquetes): Rust (`rustup`) y, para el `.exe` desde Linux, `cargo-xwin`.
+Requisitos: Node.js 24 o superior. Para el motor nativo: Rust (`rustup`) y, para generar el `.exe` desde Linux, `cargo-xwin`.
 
 ```bash
 npm install
 npm run dev          # aplicación en modo desarrollo
-npm test             # pruebas del núcleo (vitest)
+npm test             # pruebas del núcleo y comparativas Rust/TypeScript
 npm run typecheck
-npm run build:native # compila el motor Rust (rust/) a native/*.node
-npm run dist:linux   # .deb y AppImage en release/ (compila antes el motor nativo)
+npm run build:native # compila el motor Rust a native/*.node
+npm run dist:linux   # .deb y AppImage en release/
 npm run dist:win     # instalador NSIS y portable en release/
+cd rust && cargo test
+xvfb-run -a node scripts/e2e.mjs   # prueba de humo de la aplicación real (Linux)
 ```
 
-Prueba de humo de la aplicación real (Linux, con Xvfb): `xvfb-run -a node scripts/e2e.mjs`.
+`WOLFMAIL_ENGINE=ts|rust` fuerza un motor. Estructura: `src/core` (lectores, biblioteca, IMAP, OAuth; sin Electron), `src/main`, `src/preload`, `src/renderer`, `rust/`, `docs/`, `tests/`. Plan y estado en [docs/PLAN-SPRINTS.md](docs/PLAN-SPRINTS.md); diseño en [docs/DISENO.md](docs/DISENO.md).
 
-Motor: la lectura de correo, la biblioteca SQLite y la búsqueda existen en Rust (`rust/wolfmail-core`, módulo nativo `rust/wolfmail-node`, unas 4 veces más rápido al importar y con mucha menos memoria) y en TypeScript (`src/core`); la aplicación usa Rust y, si el módulo no carga, vuelve sola a TypeScript (`WOLFMAIL_ENGINE=ts|rust` fuerza uno). Pruebas Rust: `cd rust && cargo test`; pruebas que comparan ambos motores: `npm test`. Plan de desarrollo: `docs/PLAN-SPRINTS.md`.
+## Estado
 
-Estructura: `src/core` (lectores, biblioteca SQLite, IMAP, OAuth; sin dependencias de Electron y con pruebas), `src/main` (proceso principal), `src/preload` (puente seguro), `src/renderer` (interfaz React), `docs/`, `tests/`.
+Probado con ficheros de ejemplo, pruebas automáticas y un servidor IMAP simulado. Pendiente de más pruebas con uso real: cuentas IMAP/OAuth reales, Windows real (instalador y actualizador) y lectores de pantalla.
 
 ## Licencia
 
-MIT. Las dependencias conservan sus licencias propias.
-
-## Actualizaciones
-Ajustes > Actualizaciones consulta la ultima release publicada en GitHub (repositorio publico: no hace falta token). El instalador de Windows y el AppImage se actualizan solos al pulsar "Descargar e instalar"; el .deb y el portable de Windows abren la pagina de descarga. Cada release debe subir tambien `latest.yml`, `latest-linux.yml` y los `.blockmap`.
+MIT. Las dependencias conservan sus licencias propias. Marca y autoría: TheWolf1724.
