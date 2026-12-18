@@ -11,7 +11,9 @@ import { homedir } from 'node:os'
 const root = join(import.meta.dirname, '..')
 const rust = join(root, 'rust')
 const out = join(root, 'native')
-const env = { ...process.env, PATH: `${join(homedir(), '.cargo', 'bin')}:${process.env.PATH}`, XWIN_ACCEPT_LICENSE: '1' }
+const env = { ...process.env, PATH: `${join(homedir(), '.cargo', 'bin')}:${process.env.PATH}`, XWIN_ACCEPT_LICENSE: '1',
+  // Que el binario publicado no lleve rutas del equipo de compilacion (usuario, ~/.cargo, ~/.rustup).
+  RUSTFLAGS: `${process.env.RUSTFLAGS ?? ''} --remap-path-prefix=${homedir()}=/build --remap-path-prefix=${root}=/src`.trim() }
 const want = process.argv[2] ?? (process.platform === 'win32' ? 'win' : 'linux')
 mkdirSync(out, { recursive: true })
 const run = (args) => execFileSync('cargo', args, { cwd: rust, env, stdio: 'inherit' })
