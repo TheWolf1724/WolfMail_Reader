@@ -2,7 +2,7 @@
 
 Documento de continuidad: lo que hay que saber para seguir sin perder progreso. No contiene claves ni datos personales (las credenciales viven fuera del repositorio; ver "Credenciales").
 
-Estado de referencia: **v0.8.3** publicada (2026-12-02). Repo: https://github.com/TheWolf1724/WolfMail_Reader (rama `main`, publico).
+Estado de referencia: **v0.9.0** publicada (2026-12-18, GitHub: releases v0.9.0 y v0.8.3). **Desarrollo PARADO a peticion del usuario hasta completar las pruebas reales: ver `docs/PRUEBAS.md`.** El usuario avisara cuando retomar. Repo: https://github.com/TheWolf1724/WolfMail_Reader (rama `main`, publico).
 
 ## 1. Que es (y que no)
 - Lector de correo de **solo lectura**: abre `.msg`, `.eml`, `.emlx`, `.mbox` (Gmail Takeout, Thunderbird, Maildir), `.pst`, `.ost`, `winmail.dat` (TNEF) y cuentas IMAP Google/Outlook. Windows y Linux, instalable y portable.
@@ -64,7 +64,11 @@ Si falta el binario de Electron tras `npm ci`: `node node_modules/electron/insta
 - Los commits usan el correo `noreply` de GitHub, no un correo personal (ver seccion 8).
 
 ## 6. Pendiente (por prioridad)
-**Migracion a Rust (en curso, sin publicar):** sprints S1-S5 hechos en `main` local (ver `docs/PLAN-SPRINTS.md` y la bitacora). Falta: (a) crear token nuevo de GitHub y subir los commits (el push daba 403), (b) empaquetar el `.exe` con el modulo nativo y probarlo bajo Wine/Windows real, (c) publicar 0.9.0 siguiendo la seccion 3, (d) IMAP completo en Rust (hoy solo guarda por Rust; la red es `imapflow`), (e) campana larga de pruebas con 300.000 mensajes, (f) decision sobre Tauri (S9).
+**Estado (2026-12-18):** migracion a Rust (S1-S5 y parte de S6-S8) hecha y **publicada en 0.9.0**. Todo esta commiteado y subido a `main`; no hay trabajo a medias. Esperando las pruebas reales de `docs/PRUEBAS.md`. Al retomar:
+1. Leer los fallos que anote el usuario y corregirlos primero (ambos motores si es regla de lectura).
+2. Revocar el token de GitHub que se pego en un chat y crear uno nuevo (grano fino: Contents RW + Releases RW sobre WolfMail_Reader); cargarlo con `! gh auth login --with-token`.
+3. Opcional segun resultados: optimizar busquedas con operadores en 300.000 mensajes (columnas pre-plegadas; cambio de esquema con migracion), IMAP completo en Rust (valorado de poco valor), `.olm`, decision Tauri (S9: recomendacion, no migrar), reemplazar `chrono`, reescribir historial para quitar el correo personal de los commits antiguos (requiere confirmar; fuerza push).
+4. Publicar siguiendo la seccion 3 con `node scripts/release.mjs --dry-run` y luego sin `--dry-run` (verifica paquetes, hashes, changelog, git limpio, push, release y retencion de 2 versiones).
 
 Necesita al usuario o un entorno real:
 1. Pegar la cita con formato (Ctrl+V) en **Gmail real**; si no acepta bien, valorar abrir la redaccion de Gmail o un `.eml` con `X-Unsent: 1` para Outlook.
@@ -104,4 +108,4 @@ Ideas aceptadas para el futuro (hechas en 0.9.0: etiquetas locales y abrir sin g
 - El autor guarda una copia privada de lo anterior fuera de GitHub (fichero `WolfMail-CLAVES-Y-TOKENS-PRIVADO.txt` en su escritorio).
 
 ## 10. Mapa de documentos
-- `docs/MIGRACION-RUST.md` medidas de partida y plan de migracion a Rust (sin decidir) · `README.md` uso y descarga · `CHANGELOG.md` historial · `docs/DISENO.md` diseno y accesibilidad · `docs/CONSTRUCCION.md` empaquetado · `docs/CUENTAS.md` IMAP/OAuth · `docs/memoria/estado.md` bitacora de estado · `CLAUDE.md` reglas para el asistente.
+- `docs/PRUEBAS.md` lista de pruebas reales pendientes · `docs/PLAN-SPRINTS.md` plan y bitacora de la migracion · `docs/MIGRACION-RUST.md` medidas de partida y plan de migracion a Rust (sin decidir) · `README.md` uso y descarga · `CHANGELOG.md` historial · `docs/DISENO.md` diseno y accesibilidad · `docs/CONSTRUCCION.md` empaquetado · `docs/CUENTAS.md` IMAP/OAuth · `docs/memoria/estado.md` bitacora de estado · `CLAUDE.md` reglas para el asistente.
