@@ -6,6 +6,11 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { homedir } from 'node:os'
+
+// Token de este repositorio (fuera del repo, permisos 600). Solo se usa para TheWolf1724/WolfMail_Reader.
+// El llavero de gh lo comparten otros proyectos y puede cambiar; este fichero no.
+try { process.env.GH_TOKEN ||= readFileSync(join(homedir(), '.config', 'wolfmail-secretos', 'github-token'), 'utf8').trim() } catch { /* sin fichero: se usa el llavero de gh */ }
 
 const dry = process.argv.includes('--dry-run')
 const root = join(import.meta.dirname, '..')

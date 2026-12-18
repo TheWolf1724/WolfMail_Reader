@@ -5,6 +5,8 @@
 # Uso: scripts/reescribir-historial.sh [--push]     (sin --push solo prepara y verifica)
 # Requiere token de gh con Contents: write. Deja una copia de seguridad en /tmp/wolfmail-antes.bundle
 set -euo pipefail
+# Token de este repositorio (fuera del repo); gh lo usa como credencial de git.
+[ -r "$HOME/.config/wolfmail-secretos/github-token" ] && export GH_TOKEN="$(cat "$HOME/.config/wolfmail-secretos/github-token")"
 OLD="cba@alzaobrasyservicios.com"
 NEW="145658463+TheWolf1724@users.noreply.github.com"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
