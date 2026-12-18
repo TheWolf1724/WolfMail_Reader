@@ -4,6 +4,12 @@
 
 > WolfMail **no es un buzón y nunca envía correo**. No escribe, mueve ni borra nada en tus ficheros ni en tus cuentas. Todo se queda en tu equipo.
 
+**[Descargar la última versión (0.9.0)](https://github.com/TheWolf1724/WolfMail_Reader/releases/latest)** · Windows 10/11 y Linux · gratuito, sin telemetría, licencia MIT
+
+![Lectura de un mensaje con la lista de conversaciones, las carpetas y la búsqueda](docs/img/lector-claro.png)
+
+*Tres paneles: orígenes y carpetas, lista de conversaciones y lectura. La captura usa mensajes de prueba públicos.*
+
 ## Para qué sirve
 
 - **Consultar archivos de correo** que ya no puedes abrir cómodamente: un `.pst` de Outlook de varios GB, una exportación de Google Takeout, una carpeta de `.eml` o un `.msg` que te mandaron.
@@ -19,6 +25,12 @@
 | Google | `.mbox` de Takeout | Etiquetas de Gmail y mensajes no leídos |
 | General | `.eml`, `.emlx`, `.mbox`, carpetas enteras | Se detecta por el contenido, no solo por la extensión; `winmail.dat` (TNEF) se descompone |
 | Cuentas | IMAP (Gmail, Outlook / Microsoft 365, otros) | Solo lectura; OAuth 2.0 con PKCE o contraseña de aplicación. Ver [docs/CUENTAS.md](docs/CUENTAS.md) |
+
+## Capturas
+
+| Pantalla de inicio | Atajos de teclado (tema oscuro) |
+| --- | --- |
+| ![Pantalla de bienvenida: arrastra archivos o carpetas, o usa los botones](docs/img/bienvenida.png) | ![Diálogo de atajos de teclado y sintaxis de búsqueda en tema oscuro](docs/img/atajos-oscuro.png) |
 
 ## Características
 
@@ -52,6 +64,19 @@
 - IMAP usa únicamente modo de solo lectura (`EXAMINE`); una prueba automática contra un servidor simulado comprueba que no se emite ningún comando que modifique el buzón.
 - **Sin telemetría.** La única conexión de red son las cuentas que añadas y la consulta de actualizaciones (que puedes ignorar).
 - Los lectores de formatos están sometidos a pruebas de fuzzing y, si un fichero malformado hiciera fallar un lector, el error se contiene y el mensaje se omite.
+
+## Última versión: 0.9.0
+
+Novedades principales (lista completa en el [CHANGELOG](CHANGELOG.md)):
+
+- **Motor nuevo en Rust**: importar 30.000 mensajes pasa de 19 s y 290 MB de memoria a 5 s y 16 MB. Respaldo automático al motor TypeScript.
+- **Etiquetas propias**, locales y buscables con `etiqueta:`.
+- **Abrir sin guardar**: ver un fichero sin añadirlo a la biblioteca.
+- **Exportar resultados** de una búsqueda como `.eml`.
+- Mensajes incrustados dentro de un PST convertidos a `.eml` adjunto.
+- Endurecimiento: fuzzing de todos los lectores, límite de referencias de hilos y auditoría de dependencias (`cargo audit`) sin vulnerabilidades conocidas.
+
+Todos los instalables y portables de Windows y Linux están en la [página de la versión](https://github.com/TheWolf1724/WolfMail_Reader/releases/tag/v0.9.0). Se conservan siempre las dos últimas versiones.
 
 ## Instalación
 
