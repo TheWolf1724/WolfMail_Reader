@@ -64,6 +64,11 @@ Si falta el binario de Electron tras `npm ci`: `node node_modules/electron/insta
 - Los commits usan el correo `noreply` de GitHub, no un correo personal (ver seccion 8).
 
 ## 6. Pendiente (por prioridad)
+**PENDIENTE URGENTE de privacidad (2026-12-18, auditoria hecha):** no hay claves, tokens ni contrasenas en el repo ni en el historial. Dos fugas menores, YA PREPARADAS pero sin publicar porque el token del llavero de `gh` perdio el permiso de escritura (403):
+1. **Rutas del equipo dentro de los `.node` publicados** (`/home/rea/.cargo/...`): corregido en `scripts/build-native.mjs` (`--remap-path-prefix`); los paquetes de `release/` ya estan reconstruidos sin rutas (comprobado con `strings`). Falta SUBIRLOS: `git push origin main` y `gh release upload v0.9.0 release/WolfMail-0.9.0-* release/latest*.yml release/*.blockmap --clobber` (comprobar antes con `node scripts/release.mjs --dry-run`).
+2. **Correo profesional como autor de 34 commits antiguos** (metadatos): `scripts/reescribir-historial.sh` (simulacion ya verificada: 0 commits con el correo, mismo arbol) y despues `scripts/reescribir-historial.sh --push` (force-push de main y etiquetas v0.8.3/v0.9.0; copia en /tmp/wolfmail-antes.bundle). Orden: primero push normal y subida de assets, luego el script. GitHub puede conservar los SHA viejos en cache.
+Requisito comun: token nuevo de grano fino con Contents RW + Releases RW (`! gh auth login --with-token`). El token pegado en el chat debe revocarse.
+
 **Estado (2026-12-18):** migracion a Rust (S1-S5 y parte de S6-S8) hecha y **publicada en 0.9.0**. Todo esta commiteado y subido a `main`; no hay trabajo a medias. Esperando las pruebas reales de `docs/PRUEBAS.md`. Al retomar:
 1. Leer los fallos que anote el usuario y corregirlos primero (ambos motores si es regla de lectura).
 2. Revocar el token de GitHub que se pego en un chat y crear uno nuevo (grano fino: Contents RW + Releases RW sobre WolfMail_Reader); cargarlo con `! gh auth login --with-token`.
