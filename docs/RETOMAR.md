@@ -64,10 +64,7 @@ Si falta el binario de Electron tras `npm ci`: `node node_modules/electron/insta
 - Los commits usan el correo `noreply` de GitHub, no un correo personal (ver seccion 8).
 
 ## 6. Pendiente (por prioridad)
-**PENDIENTE URGENTE de privacidad (2026-12-18, auditoria hecha):** no hay claves, tokens ni contrasenas en el repo ni en el historial. Dos fugas menores, YA PREPARADAS pero sin publicar porque el token del llavero de `gh` perdio el permiso de escritura (403):
-1. **Rutas del equipo dentro de los `.node` publicados** (`/home/rea/.cargo/...`): corregido en `scripts/build-native.mjs` (`--remap-path-prefix`); los paquetes de `release/` ya estan reconstruidos sin rutas (comprobado con `strings`). Falta SUBIRLOS: `git push origin main` y `gh release upload v0.9.0 release/WolfMail-0.9.0-* release/latest*.yml release/*.blockmap --clobber` (comprobar antes con `node scripts/release.mjs --dry-run`).
-2. **Correo profesional como autor de 34 commits antiguos** (metadatos): `scripts/reescribir-historial.sh` (simulacion ya verificada: 0 commits con el correo, mismo arbol) y despues `scripts/reescribir-historial.sh --push` (force-push de main y etiquetas v0.8.3/v0.9.0; copia en /tmp/wolfmail-antes.bundle). Orden: primero push normal y subida de assets, luego el script. GitHub puede conservar los SHA viejos en cache.
-Requisito comun: token nuevo de grano fino con Contents RW + Releases RW (`! gh auth login --with-token`). El token pegado en el chat debe revocarse.
+**Privacidad (2026-12-18, RESUELTO):** auditoria sin secretos en el repo. Corregidas las dos fugas menores: rutas del equipo en los `.node` (remap en `build-native.mjs`, paquetes de v0.9.0 resubidos) y correo profesional en los metadatos de commits (historial reescrito con `scripts/reescribir-historial.sh --push`; copia previa en `/tmp/wolfmail-antes.bundle`; los SHA antiguos pueden seguir en cache de GitHub). Si hay otro clon, hacer `git fetch && git reset --hard origin/main` SOLO en un clon sin node_modules rastreado (nunca ya).
 
 **Estado (2026-12-18):** migracion a Rust (S1-S5 y parte de S6-S8) hecha y **publicada en 0.9.0**. Todo esta commiteado y subido a `main`; no hay trabajo a medias. Esperando las pruebas reales de `docs/PRUEBAS.md`. Al retomar:
 1. Leer los fallos que anote el usuario y corregirlos primero (ambos motores si es regla de lectura).
@@ -108,7 +105,7 @@ Ideas aceptadas para el futuro (hechas en 0.9.0: etiquetas locales y abrir sin g
 - Los ajustes y cuentas del usuario viven en su carpeta de datos (o `WolfMailData` en modo portable), nunca en el repo.
 
 ## 9. Credenciales (donde estan, no su valor)
-- **GitHub:** token personal de grano fino de la cuenta `TheWolf1724`, guardado en el llavero de `gh` del equipo del autor. En otro equipo: `gh auth login --with-token` con un token nuevo (permisos de contenido y releases del repo). Si se filtra, revocarlo en GitHub > Settings > Developer settings.
+- **GitHub:** token de grano fino **solo para TheWolf1724/WolfMail_Reader** (Contents RW + Releases RW, caduca 2027-01-17), guardado en `~/.config/wolfmail-secretos/github-token` (600, fuera del repo; copia en el fichero privado del escritorio). `scripts/release.mjs` y `scripts/reescribir-historial.sh` lo cargan como `GH_TOKEN`; para git/gh a mano: `export GH_TOKEN=$(cat ~/.config/wolfmail-secretos/github-token)`. No usar el llavero de `gh` (otros proyectos lo sobrescriben). Se uso hasta que el usuario diga lo contrario; se pego en un chat, conviene revocarlo cuando decida.
 - Resto de claves: **no hay** (sin firma de codigo, sin servidores propios, sin claves API). Los identificadores OAuth de Google/Microsoft los crea cada usuario para su cuenta (`CUENTAS.md`).
 - El autor guarda una copia privada de lo anterior fuera de GitHub (fichero `WolfMail-CLAVES-Y-TOKENS-PRIVADO.txt` en su escritorio).
 
